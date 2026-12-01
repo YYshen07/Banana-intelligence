@@ -37,6 +37,8 @@ final class AppModel {
     var accessibilityGranted = false
     var lastError: String?
     var chromeHostInstalled = false
+    /// Folder shown in the guided-install steps once the user starts installing the Chrome extension.
+    var chromeExtensionFolder: URL?
 
     private init() {
         runtime = BananaRuntime()
@@ -193,6 +195,15 @@ final class AppModel {
         }
     }
 
+    func installChromeExtension() {
+        do {
+            chromeExtensionFolder = try bridge.beginChromeExtensionInstall()
+            chromeHostInstalled = bridge.chromeHostInstalled
+        } catch {
+            lastError = "无法准备 Chrome 扩展：\(error.localizedDescription)"
+        }
+    }
+
     func reinstallChromeHost() {
         bridge.installChromeHost()
         chromeHostInstalled = bridge.chromeHostInstalled
@@ -209,5 +220,4 @@ final class AppModel {
 enum HotkeyAction: UInt32 {
     case selection = 1
     case screenshot = 2
-    case webPage = 3
 }

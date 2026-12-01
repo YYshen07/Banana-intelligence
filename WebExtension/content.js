@@ -23,7 +23,6 @@
   let scanTimer = 0;
   let viewObserver = null;
   let domObserver = null;
-  let hotkey = null;
   const queue = [];
   const cache = new Map();
   const texts = new WeakMap();
@@ -233,23 +232,4 @@
     if (message?.type === "toggle") sendResponse(toggle());
   });
 
-  // In-page shortcut, configured in the app's settings (default ⌥A).
-  api.runtime
-    .sendMessage({ type: "config" })
-    .then((response) => {
-      if (response?.ok && response.hotkey) hotkey = response.hotkey;
-    })
-    .catch(() => {});
-
-  addEventListener(
-    "keydown",
-    (event) => {
-      if (!hotkey || event.repeat || event.code !== hotkey.code) return;
-      if (event.altKey !== hotkey.alt || event.ctrlKey !== hotkey.ctrl || event.metaKey !== hotkey.meta || event.shiftKey !== hotkey.shift) return;
-      event.preventDefault();
-      event.stopPropagation();
-      userToggle();
-    },
-    true
-  );
 })();

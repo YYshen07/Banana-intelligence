@@ -22,13 +22,19 @@ public struct PopupStyle: Codable, Equatable, Sendable {
     public var scheme: Scheme
     /// `#RRGGBB`; nil = untinted system glass.
     public var tintHex: String?
+    /// Second color of the card's diagonal gradient; nil = a uniform tint.
+    public var gradientHex: String?
     /// 0...1 strength of the tint over the glass.
     public var tintOpacity: Double
 
-    public init(material: Material = .regular, scheme: Scheme = .system, tintHex: String? = nil, tintOpacity: Double = 0.3) {
+    public init(
+        material: Material = .regular, scheme: Scheme = .system, tintHex: String? = nil, gradientHex: String? = nil,
+        tintOpacity: Double = 0.3
+    ) {
         self.material = material
         self.scheme = scheme
         self.tintHex = tintHex
+        self.gradientHex = gradientHex
         self.tintOpacity = tintOpacity
     }
 
@@ -59,13 +65,15 @@ public struct PopupPreset: Identifiable, Equatable, Sendable {
     public static let all: [PopupPreset] = [
         .init(id: "system", name: "系统玻璃", style: .init()),
         .init(id: "clear", name: "通透", style: .init(material: .clear)),
-        .init(id: "raycast-dark", name: "Raycast 深色", style: .init(scheme: .dark, tintHex: "#17171A", tintOpacity: 0.6)),
+        .init(id: "raycast-dark", name: "Raycast 深色", style: .init(scheme: .dark, tintHex: "#2A1B3D", gradientHex: "#0E1220", tintOpacity: 0.62)),
         .init(id: "raycast-light", name: "Raycast 浅色", style: .init(scheme: .light, tintHex: "#FFFFFF", tintOpacity: 0.5)),
-        .init(id: "banana", name: "香蕉", style: .init(tintHex: "#FFD60A", tintOpacity: 0.28)),
-        .init(id: "ocean", name: "深海", style: .init(scheme: .dark, tintHex: "#0A84FF", tintOpacity: 0.35)),
-        .init(id: "aurora", name: "极光", style: .init(scheme: .dark, tintHex: "#BF5AF2", tintOpacity: 0.35)),
-        .init(id: "rose", name: "玫瑰", style: .init(tintHex: "#FF375F", tintOpacity: 0.26)),
-        .init(id: "forest", name: "森林", style: .init(scheme: .dark, tintHex: "#30D158", tintOpacity: 0.3)),
+        .init(id: "sunrise", name: "日出", style: .init(scheme: .light, tintHex: "#FF9F43", gradientHex: "#FF6363", tintOpacity: 0.42)),
+        .init(id: "banana", name: "香蕉", style: .init(scheme: .light, tintHex: "#FFE566", gradientHex: "#FFB020", tintOpacity: 0.45)),
+        .init(id: "ocean", name: "深海", style: .init(scheme: .dark, tintHex: "#0A84FF", gradientHex: "#0B3D6B", tintOpacity: 0.5)),
+        .init(id: "aurora", name: "极光", style: .init(scheme: .dark, tintHex: "#BF5AF2", gradientHex: "#2E6BFF", tintOpacity: 0.48)),
+        .init(id: "rose", name: "玫瑰", style: .init(scheme: .light, tintHex: "#FF78C0", gradientHex: "#FFB199", tintOpacity: 0.42)),
+        .init(id: "forest", name: "森林", style: .init(scheme: .dark, tintHex: "#30D158", gradientHex: "#0F5C4A", tintOpacity: 0.45)),
+        .init(id: "graphite", name: "石墨", style: .init(scheme: .dark, tintHex: "#3A3A3C", tintOpacity: 0.6)),
     ]
 
     public static let defaultID = "system"
@@ -82,7 +90,10 @@ public struct PopupAppearance: Codable, Equatable, Sendable {
         "#FF6363", "#FF9F43", "#FFD60A", "#59D499", "#5AC8FA", "#0A84FF", "#BF5AF2", "#FF78C0", "#8E8E93",
     ]
 
-    public init(presetID: String = PopupPreset.defaultID, custom: PopupStyle = .init(tintHex: "#0A84FF")) {
+    public init(
+        presetID: String = PopupPreset.defaultID,
+        custom: PopupStyle = .init(tintHex: "#5AC8FA", gradientHex: "#BF5AF2", tintOpacity: 0.4)
+    ) {
         self.presetID = presetID
         self.custom = custom
     }

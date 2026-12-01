@@ -36,10 +36,10 @@ def main():
         [f"{app}/Contents/MacOS/Banana", EXTENSION_ORIGIN], stdin=subprocess.PIPE, stdout=subprocess.PIPE
     )
     try:
-        send(proc, {"id": 1, "type": "config"})
-        config = receive(proc)
-        print("config:", json.dumps(config, ensure_ascii=False))
-        assert config["ok"] and config["id"] == 1, config
+        send(proc, {"id": 1, "type": "ping"})
+        ping = receive(proc)
+        print("ping:", json.dumps(ping, ensure_ascii=False))
+        assert ping["ok"] and ping["id"] == 1, ping
 
         started = time.time()
         send(proc, {"id": 2, "type": "translateBatch", "texts": texts, "target": "zh-Hans"})

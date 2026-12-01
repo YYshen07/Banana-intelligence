@@ -15,7 +15,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var openAIModel: String
     public var selectionHotkey: Hotkey
     public var screenshotHotkey: Hotkey
-    public var webPageHotkey: Hotkey
     public var appearance: PopupAppearance
 
     public static let thresholdRange = 100...20_000
@@ -31,7 +30,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
         openAIModel = ""
         selectionHotkey = .defaultSelection
         screenshotHotkey = .defaultScreenshot
-        webPageHotkey = .defaultWebPage
         appearance = PopupAppearance()
     }
 
@@ -52,7 +50,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
         read(.openAIModel, into: &openAIModel)
         read(.selectionHotkey, into: &selectionHotkey)
         read(.screenshotHotkey, into: &screenshotHotkey)
-        read(.webPageHotkey, into: &webPageHotkey)
         read(.appearance, into: &appearance)
         cloudThreshold = min(max(cloudThreshold, Self.thresholdRange.lowerBound), Self.thresholdRange.upperBound)
         if ModelCatalog.builtIn.model(id: modelID) == nil { modelID = ModelCatalog.builtIn.defaultModel.id }

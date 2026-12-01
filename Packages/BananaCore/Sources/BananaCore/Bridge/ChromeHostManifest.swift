@@ -59,4 +59,45 @@ public enum ChromeHostManifest {
     public static func isNativeHostInvocation(_ arguments: [String]) -> Bool {
         arguments.dropFirst().contains { $0 == "--native-host" || $0.hasPrefix("chrome-extension://") }
     }
+
+    // MARK: - Guided extension install
+
+    /// Stable folder Chrome loads the unpacked extension from; survives app updates and moves.
+    public static func extensionDirectory(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
+        home.appendingPathComponent("Library/Application Support/BananaIntelligence/ChromeExtension")
+    }
+
+    /// Copies the extension bundled with the app to `extensionDirectory`, replacing an older copy.
+    @discardableResult
+    public static func stageExtension(
+        from bundled: URL, home: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) throws -> URL {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: bundled.appendingPathComponent("manifest.json").path) else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        let destination = extensionDirectory(home: home)
+        try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let staging = destination.deletingLastPathComponent().appendingPathComponent("ChromeExtension.new")
+        try? fm.removeItem(at: staging)
+        try fm.copyItem(at: bundled, to: staging)
+        if fm.fileExists(atPath: destination.path) {
+            _ = try fm.replaceItemAt(destination, withItemAt: staging)
+        } else {
+            try fm.moveItem(at: staging, to: destination)
+        }
+        return destination
+    }
+
+    /// Version of the staged copy, nil when the extension was never staged.
+    public static func stagedVersion(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> String? {
+        version(of: extensionDirectory(home: home))
+    }
+
+    public static func version(of directory: URL) -> String? {
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent("manifest.json")),
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
+        return json["version"] as? String
+    }
 }

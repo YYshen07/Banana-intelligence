@@ -277,8 +277,8 @@ Chrome 的 native host **复用主程序二进制**（同一签名、同一 Keyc
 | 源语言列表 | 草案中的列表是 Apple 端侧模型的语种；改为 Hy-MT2 支持的语种子集（去掉 sv / da / nb，加入 ru / th / ar）。 |
 | 翻译风格 | 设置页四档：通用 / 学术严谨 / 技术文档 / 口语自然；Hy-MT2 走官方 Style 模板，云端在固定 prompt 末尾追加一句风格约束。 |
 | 浮窗 | 不放源语言下拉（C16）；只有译文、流式进度与复制按钮。外观在设置页选择：默认系统 Liquid Glass，另有 Raycast 风格预设与自定义调色盘。 |
-| 网页快捷键 | 第三个快捷键只在浏览器内生效：内容脚本从原生侧取 `config`，监听对应 `KeyboardEvent.code`。不注册为系统全局热键（否则会吞掉按键且 Safari 无法从原生侧推送）。 |
+| 网页触发 | 悬浮香蕉按钮 / 工具栏按钮 / 右键菜单；不设快捷键（C19）。 |
 | 扩展 ↔ App | 主 App 启动一个仅监听 `127.0.0.1` 的桥（随机端口 + 随机 token，写入 App Group 容器的 `bridge.json`，权限 0600）。Safari appex（沙盒）把消息转发到这个桥（R3 的兜底方案）；App 未运行时尝试拉起。Chrome native host 优先转发到正在运行的 App（共用常驻模型），App 未运行时在本进程内直接翻译。 |
 | Chrome native host | Chrome 启动宿主时只传 `chrome-extension://<id>/`，不能带自定义参数；主程序检测到该参数（或 `--native-host`）即进入 stdio 模式。host 名为 `com.yanyu.banana_intelligence`（Chrome 不允许连字符）。 |
-| 消息协议 | 在 `translateBatch` 之外增加 `config`（返回网页快捷键）与 `ping`。 |
+| 消息协议 | 在 `translateBatch` 之外增加 `ping`。 |
 | PDF | `pdf/viewer.html` 只在阅读页加载 `pdfjs-dist 5.4.530`（含 cmaps / 标准字体 / wasm 解码器，约 4.6 MB）；按内容流顺序合并段落，双栏论文保持阅读顺序。 |

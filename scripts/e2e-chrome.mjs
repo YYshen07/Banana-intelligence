@@ -177,11 +177,9 @@ try {
   // The content script lives in an isolated world; observe its effects through the DOM only.
   assert((await chrome.evaluate(page, "document.querySelectorAll('.banana-tr').length")) === 0, "nothing is injected before the user asks");
 
-  await sleep(1500); // let the content script fetch the shortcut from the app
-  const key = { key: "å", code: "KeyA", windowsVirtualKeyCode: 65, nativeVirtualKeyCode: 0, modifiers: 1 };
-  await chrome.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...key }, page);
-  await chrome.send("Input.dispatchKeyEvent", { type: "keyUp", ...key }, page);
-  await chrome.waitFor(page, "document.querySelector('#p1 > .banana-tr:not(.banana-loading)')", "first translation after ⌥A");
+  const worker = await chrome.serviceWorker();
+  await chrome.evaluate(worker, `chrome.tabs.query({ url: "${origin}/*" }).then((tabs) => toggleTab(tabs[0]))`);
+  await chrome.waitFor(page, "document.querySelector('#p1 > .banana-tr:not(.banana-loading)')", "first translation after the toolbar button");
   await chrome.waitFor(page, "!document.querySelector('#li1 > .banana-tr.banana-loading, #p2 > .banana-tr.banana-loading, #title > .banana-tr.banana-loading')", "visible paragraphs translated");
   const state = await chrome.evaluate(page, `(() => {
     const tr = (id) => document.querySelector('#' + id + ' > .banana-tr');
@@ -208,7 +206,6 @@ try {
   await chrome.waitFor(page, "document.querySelector('#dyn > .banana-tr:not(.banana-loading)')", "dynamic content translation");
   assert(true, "content added later (SPA / infinite scroll) is picked up");
 
-  const worker = await chrome.serviceWorker();
   await chrome.evaluate(worker, `chrome.tabs.query({ url: "${origin}/*" }).then((tabs) => toggleTab(tabs[0]))`);
   await chrome.waitFor(page, "document.querySelectorAll('.banana-tr').length === 0", "translations removed");
   const leftovers = await chrome.evaluate(page, "document.querySelectorAll('[data-banana]').length");

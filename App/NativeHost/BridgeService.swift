@@ -1,3 +1,4 @@
+import AppKit
 import BananaCore
 import BananaMLX
 import Foundation
@@ -24,6 +25,7 @@ final class BridgeService {
             }
         }
         installChromeHost()
+        refreshStagedExtensionIfNeeded()
     }
 
     func stop() {
@@ -42,5 +44,31 @@ final class BridgeService {
             chromeHostInstalled = false
             return nil
         }
+    }
+
+    // MARK: - Guided Chrome extension install
+
+    var bundledExtension: URL? { Bundle.main.resourceURL?.appendingPathComponent("ChromeExtension") }
+
+    /// Keeps an already-installed unpacked extension in sync with the app (Chrome reloads it on next start).
+    func refreshStagedExtensionIfNeeded() {
+        guard let bundledExtension, let staged = ChromeHostManifest.stagedVersion(),
+            staged != ChromeHostManifest.version(of: bundledExtension)
+        else { return }
+        _ = try? ChromeHostManifest.stageExtension(from: bundledExtension)
+    }
+
+    /// Stages the extension, copies its path, and opens Chrome's extensions page. Returns the folder.
+    func beginChromeExtensionInstall() throws -> URL {
+        guard let bundledExtension else { throw CocoaError(.fileNoSuchFile) }
+        let folder = try ChromeHostManifest.stageExtension(from: bundledExtension)
+        installChromeHost()
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(folder.path, forType: .string)
+        let open = Process()
+        open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        open.arguments = ["-a", "Google Chrome", "chrome://extensions/"]
+        try open.run()
+        return folder
     }
 }

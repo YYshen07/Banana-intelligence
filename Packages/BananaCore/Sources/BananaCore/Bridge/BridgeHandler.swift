@@ -22,7 +22,6 @@ public struct BridgeHandler: Sendable {
     public func handle(_ request: BridgeRequest) async -> BridgeResponse {
         switch request.type {
         case "translateBatch": await translateBatch(request)
-        case "config": BridgeResponse(id: request.id, hotkey: .init(settings().webPageHotkey))
         case "ping": BridgeResponse(id: request.id, translations: [])
         default: BridgeResponse(id: request.id, code: "unknown_type", message: "Unknown message type: \(request.type)")
         }

@@ -42,13 +42,6 @@ import Testing
         #expect(decoded?.error?.code == "bad_request")
     }
 
-    @Test func configReturnsThePageHotkey() async {
-        var settings = AppSettings()
-        settings.webPageHotkey = Hotkey(keyCode: 17, modifiers: [.control, .option])
-        let response = await makeHandler(MockEngine(name: "e"), settings: settings).handle(.init(id: 1, type: "config"))
-        #expect(response.hotkey == .init(code: "KeyT", alt: true, ctrl: true, meta: false, shift: false, label: "⌃⌥T"))
-    }
-
     @Test func wireFormatMatchesTheProtocol() async throws {
         let request = #"{"id":1,"type":"translateBatch","texts":["a b c"],"target":"zh-Hans"}"#
         let data = await makeHandler(MockEngine(name: "e")).handle(data: Data(request.utf8))
@@ -190,6 +183,31 @@ import Testing
         #expect(ChromeHostManifest.isInstalled(executablePath: "/A/Banana", home: home))
         #expect(try ChromeHostManifest.install(executablePath: "/B/Banana", home: home) == .installed)
         #expect(!ChromeHostManifest.isInstalled(executablePath: "/A/Banana", home: home))
+    }
+
+    @Test func stagesTheBundledExtensionAndReplacesOlderCopies() throws {
+        let fm = FileManager.default
+        defer { try? fm.removeItem(at: home) }
+        let bundled = home.appendingPathComponent("bundle/ChromeExtension")
+        try fm.createDirectory(at: bundled.appendingPathComponent("icons"), withIntermediateDirectories: true)
+        try Data(#"{"version":"1.0.0"}"#.utf8).write(to: bundled.appendingPathComponent("manifest.json"))
+        try Data("old".utf8).write(to: bundled.appendingPathComponent("stale.js"))
+        #expect(ChromeHostManifest.stagedVersion(home: home) == nil)
+
+        let staged = try ChromeHostManifest.stageExtension(from: bundled, home: home)
+        #expect(staged.path.hasSuffix("Library/Application Support/BananaIntelligence/ChromeExtension"))
+        #expect(ChromeHostManifest.stagedVersion(home: home) == "1.0.0")
+        #expect(fm.fileExists(atPath: staged.appendingPathComponent("icons").path))
+
+        try fm.removeItem(at: bundled.appendingPathComponent("stale.js"))
+        try Data(#"{"version":"1.1.0"}"#.utf8).write(to: bundled.appendingPathComponent("manifest.json"))
+        try ChromeHostManifest.stageExtension(from: bundled, home: home)
+        #expect(ChromeHostManifest.stagedVersion(home: home) == "1.1.0")
+        #expect(!fm.fileExists(atPath: staged.appendingPathComponent("stale.js").path))
+
+        #expect(throws: CocoaError.self) {
+            try ChromeHostManifest.stageExtension(from: home.appendingPathComponent("missing"), home: home)
+        }
     }
 
     @Test func detectsNativeHostInvocation() {

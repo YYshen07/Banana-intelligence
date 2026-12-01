@@ -17,7 +17,7 @@ struct PopupView: View {
     var body: some View {
         card
             .frame(width: Self.width)
-            .glassEffect(model.style.glass, in: .rect(cornerRadius: Self.cornerRadius))
+            .bananaGlass(model.style, cornerRadius: Self.cornerRadius)
             .padding(Self.margin)
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: onHeightChange)
             .environment(\.colorScheme, model.style.colorScheme ?? systemScheme)

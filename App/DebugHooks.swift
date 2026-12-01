@@ -63,6 +63,24 @@
             try? await Task.sleep(for: .milliseconds(300))
             snapshot(settings, to: directory.appendingPathComponent("settings.png"))
 
+            // Appearance section as really composited on screen (glass needs the window server).
+            for preset in (environment["BANANA_DEBUG_PRESETS"] ?? "").split(separator: ",").map(String.init) {
+                var appearance = PopupAppearance(presetID: preset)
+                let form = Form { AppearanceSection(appearance: .constant(appearance)) }.formStyle(.grouped)
+                let host = NSHostingView(rootView: form)
+                let shown = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 560, height: 560), styleMask: [.titled], backing: .buffered, defer: false)
+                shown.isReleasedWhenClosed = false
+                shown.contentView = host
+                shown.orderFrontRegardless()
+                try? await Task.sleep(for: .milliseconds(700))
+                let capture = Process()
+                capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+                capture.arguments = ["-x", "-o", "-l", String(shown.windowNumber), directory.appendingPathComponent("appearance-\(preset).png").path]
+                try? capture.run()
+                capture.waitUntilExit()
+                shown.close()
+            }
+
             // Esc must dismiss the popup.
             panel?.cancelOperation(nil)
             report["panelVisibleAfterEsc"] = panel?.isVisible ?? false

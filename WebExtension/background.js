@@ -4,12 +4,10 @@ const api = globalThis.browser ?? globalThis.chrome;
 const HOST = "com.yanyu.banana_intelligence";
 const IS_SAFARI = api.runtime.getURL("").startsWith("safari-web-extension:");
 const REQUEST_TIMEOUT_MS = 200000;
-const CONFIG_TTL_MS = 60000;
 
 let port = null;
 let nextId = 1;
 const pending = new Map();
-let cachedConfig = null;
 
 const failure = (code, message) => ({ ok: false, error: { code, message } });
 
@@ -53,13 +51,6 @@ function sendNative(message) {
       settle(id, failure("host_unavailable", String(error?.message || error)));
     }
   });
-}
-
-async function getConfig() {
-  if (cachedConfig && Date.now() - cachedConfig.at < CONFIG_TTL_MS) return cachedConfig.value;
-  const response = await sendNative({ type: "config" });
-  if (response.ok) cachedConfig = { at: Date.now(), value: response };
-  return response;
 }
 
 const isPdfUrl = (url) => /^(https?|file):/i.test(url || "") && /\.pdf($|[?#])/i.test(url);
@@ -109,9 +100,6 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
   switch (message?.type) {
     case "translateBatch":
       sendNative({ type: "translateBatch", texts: message.texts, target: message.target }).then(sendResponse);
-      return true;
-    case "config":
-      getConfig().then(sendResponse);
       return true;
     case "openPdf":
       if (sender.tab?.id && sender.tab.url) api.tabs.update(sender.tab.id, { url: viewerUrl(sender.tab.url) });

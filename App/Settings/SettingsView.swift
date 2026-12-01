@@ -189,7 +189,6 @@ private struct HotkeySection: View {
         Section {
             row("划词翻译", $model.settings.selectionHotkey, .defaultSelection, conflict: model.hotkeyConflicts.contains(.selection))
             row("截图翻译", $model.settings.screenshotHotkey, .defaultScreenshot, conflict: model.hotkeyConflicts.contains(.screenshot))
-            row("网页全文翻译", $model.settings.webPageHotkey, .defaultWebPage, conflict: false, note: "在浏览器扩展内生效")
         } header: {
             Text("快捷键")
         }
@@ -256,17 +255,25 @@ private struct BrowserSection: View {
     var body: some View {
         Section {
             LabeledContent {
-                HStack {
-                    if model.chromeHostInstalled {
-                        Label("已连接", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    } else {
-                        Text("未检测到 Chrome").foregroundStyle(.secondary)
-                    }
-                    Button("重新安装") { model.reinstallChromeHost() }
-                }
+                Button("安装到 Chrome…") { model.installChromeExtension() }
+                    .buttonStyle(.glassProminent)
             } label: {
                 Text("Chrome 扩展")
-                Text("Native Messaging 主机随 App 启动自动注册；扩展从 Release 的 zip 以开发者模式加载。")
+                Text(model.chromeHostInstalled ? "App 已与 Chrome 建立连接通道" : "未检测到 Google Chrome")
+            }
+            if let folder = model.chromeExtensionFolder {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("已打开 Chrome 的扩展程序页面，按下面三步完成：").font(.callout.weight(.medium))
+                    Text("1. 打开右上角的「开发者模式」")
+                    Text("2. 点击「加载已解压的扩展程序」")
+                    Text("3. 在文件选择框里按 ⇧⌘G，粘贴（路径已复制）后回车，再点「选择」")
+                    HStack {
+                        Text(folder.path).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        Button("在访达中显示") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }.controlSize(.small)
+                    }
+                    Text("以后更新 App 会自动更新这个文件夹，重启 Chrome 即生效。").font(.caption).foregroundStyle(.secondary)
+                }
+                .font(.callout)
             }
             LabeledContent {
                 Button("打开 Safari 扩展设置") { SafariExtensionSupport.openPreferences() }

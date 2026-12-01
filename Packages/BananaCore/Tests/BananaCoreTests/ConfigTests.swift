@@ -25,7 +25,6 @@ import Testing
         #expect(settings.keepModelResident)
         #expect(settings.selectionHotkey.displayString == "⌥D")
         #expect(settings.screenshotHotkey.displayString == "⌥S")
-        #expect(settings.webPageHotkey.displayString == "⌥A")
     }
 
     @Test func storeRoundTripsAndReloads() {
@@ -73,15 +72,6 @@ import Testing
         #expect(!Hotkey(keyCode: 2, modifiers: []).isValid)
         #expect(!Hotkey(keyCode: 2, modifiers: .shift).isValid)
         #expect(!Hotkey(keyCode: 999, modifiers: .command).isValid)
-    }
-
-    @Test func hotkeyDOMCodes() {
-        #expect(Hotkey.defaultWebPage.domCode == "KeyA")
-        #expect(Hotkey(keyCode: 18, modifiers: .option).domCode == "Digit1")
-        #expect(Hotkey(keyCode: 44, modifiers: .option).domCode == "Slash")
-        #expect(Hotkey(keyCode: 122, modifiers: .option).domCode == "F1")
-        let page = BridgeResponse.PageHotkey(Hotkey(keyCode: 0, modifiers: [.option, .shift]))
-        #expect(page == .init(code: "KeyA", alt: true, ctrl: false, meta: false, shift: true, label: "⌥⇧A"))
     }
 
     @Test func catalogShipsOnlyHyMT2() {
@@ -221,7 +211,14 @@ import Testing
         for preset in PopupPreset.all where preset.style.tintHex != nil {
             #expect(preset.style.tintRGB != nil, "bad hex in \(preset.id)")
             #expect((0...1).contains(preset.style.tintOpacity))
+            if let end = preset.style.gradientHex { #expect(PopupStyle.rgb(fromHex: end) != nil, "bad gradient in \(preset.id)") }
         }
+        // Most tinted presets are gradients; a few stay uniform.
+        let tinted = PopupPreset.all.filter { $0.style.tintHex != nil }
+        let gradients = tinted.filter { $0.style.gradientHex != nil }
+        #expect(gradients.count > tinted.count / 2)
+        #expect(gradients.count < tinted.count)
+        #expect(PopupPreset.all.filter { $0.style.tintHex == nil }.allSatisfy { $0.style.gradientHex == nil })
         #expect(PopupAppearance.palette.allSatisfy { PopupStyle.rgb(fromHex: $0) != nil })
     }
 
@@ -230,6 +227,13 @@ import Testing
         appearance.custom = PopupStyle(material: .clear, scheme: .dark, tintHex: "#FF0000", tintOpacity: 0.4)
         #expect(appearance.style == appearance.custom)
         #expect(PopupAppearance(presetID: "removed-preset").style == PopupPreset.all[0].style)
+    }
+
+    @Test func stylesSavedBeforeGradientsStillDecode() throws {
+        let old = ##"{"material":"regular","scheme":"dark","tintHex":"#0A84FF","tintOpacity":0.35}"##
+        let style = try JSONDecoder().decode(PopupStyle.self, from: Data(old.utf8))
+        #expect(style.gradientHex == nil)
+        #expect(style.tintHex == "#0A84FF")
     }
 
     @Test func hexRoundTrip() {
