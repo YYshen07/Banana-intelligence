@@ -14,6 +14,29 @@ import Testing
         #expect(response == BridgeResponse(id: 7, translations: ["[e]Hello there", "[e]General Kenobi"]))
     }
 
+    @Test func fixedTargetFromSettingsOverridesTheExtension() async {
+        final class Recorder: TranslationEngine, @unchecked Sendable {
+            var targets: [Language] = []
+            var isAvailable: Bool { get async { true } }
+            func translate(_ request: TranslationRequest) -> AsyncThrowingStream<String, Error> { .init { $0.finish() } }
+            func translateBatch(_ texts: [String], source: Language?, target: Language, style: TranslationStyle) async throws -> [String] {
+                targets.append(target)
+                return texts
+            }
+        }
+        let engine = Recorder()
+        var settings = AppSettings()
+        settings.targetLanguage = .japanese
+        let handler = makeFixedHandler(engine, settings)
+        _ = await handler.handle(.init(id: 1, type: "translateBatch", texts: ["An English paragraph for the page."], target: "zh-Hans"))
+        _ = await handler.handle(.init(id: 2, type: "translateBatch", texts: ["今日はとても良い天気ですね。散歩に行きましょう。"], target: "zh-Hans"))
+        #expect(engine.targets == [.japanese, .simplifiedChinese])
+    }
+
+    func makeFixedHandler(_ engine: any TranslationEngine, _ settings: AppSettings) -> BridgeHandler {
+        BridgeHandler(engine: engine) { settings }
+    }
+
     @Test func cachedSegmentsSkipTheEngine() async {
         let engine = MockEngine(name: "e")
         let handler = makeHandler(engine)

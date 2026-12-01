@@ -4,6 +4,8 @@ import Foundation
 public struct AppSettings: Codable, Equatable, Sendable {
     /// nil = auto-detect (C12).
     public var sourceLanguage: Language?
+    /// nil = automatic (Chinese -> English, anything else -> Simplified Chinese).
+    public var targetLanguage: Language?
     public var style: TranslationStyle
     public var modelID: String
     public var downloadSource: DownloadSource
@@ -21,6 +23,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     public init() {
         sourceLanguage = nil
+        targetLanguage = nil
         style = .standard
         modelID = ModelCatalog.builtIn.defaultModel.id
         downloadSource = .huggingFace
@@ -41,6 +44,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
             if let decoded = try? c.decodeIfPresent(T.self, forKey: key) { value = decoded }
         }
         sourceLanguage = (try? c.decodeIfPresent(Language.self, forKey: .sourceLanguage)) ?? nil
+        targetLanguage = (try? c.decodeIfPresent(Language.self, forKey: .targetLanguage)) ?? nil
         read(.style, into: &style)
         read(.modelID, into: &modelID)
         read(.downloadSource, into: &downloadSource)

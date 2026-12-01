@@ -170,8 +170,15 @@ private struct TranslationSection: View {
                 Divider()
                 ForEach(Language.allCases, id: \.self) { Text($0.chineseName).tag(Language?.some($0)) }
             }
-            LabeledContent("目标语言") {
-                Text("源为中文 → 英语；其他 → 简体中文").foregroundStyle(.secondary)
+            Picker(selection: $model.settings.targetLanguage) {
+                Text("自动").tag(Language?.none)
+                Divider()
+                ForEach(Language.allCases, id: \.self) { Text($0.chineseName).tag(Language?.some($0)) }
+            } label: {
+                Text("目标语言")
+                Text(model.settings.targetLanguage == nil
+                    ? "自动：中文 → 英语，其他语言 → 简体中文"
+                    : "原文已是该语言时按自动规则处理")
             }
             Picker("翻译风格", selection: $model.settings.style) {
                 ForEach(TranslationStyle.allCases, id: \.self) { Text($0.displayName).tag($0) }

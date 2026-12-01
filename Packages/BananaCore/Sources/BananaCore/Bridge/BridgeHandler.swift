@@ -46,7 +46,13 @@ public struct BridgeHandler: Sendable {
         }
         let config = settings()
         let source = config.sourceLanguage ?? detector.detect(texts.joined(separator: "\n"))
-        let target = request.target.flatMap(Language.init(rawValue:)) ?? LanguageRules.target(for: source)
+        // A target fixed in Settings overrides the extension's rule-based guess.
+        let target =
+            if let fixed = config.targetLanguage, fixed != source {
+                fixed
+            } else {
+                request.target.flatMap(Language.init(rawValue:)) ?? LanguageRules.target(for: source)
+            }
 
         var results = [String?](repeating: nil, count: texts.count)
         var missing: [Int] = []

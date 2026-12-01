@@ -71,4 +71,10 @@ public enum LanguageRules {
     public static func target(for source: Language?) -> Language {
         source?.isChinese == true ? .english : .simplifiedChinese
     }
+
+    /// A target fixed in Settings wins, unless the text is already in that language: then the rule applies.
+    public static func target(for source: Language?, preferred: Language?) -> Language {
+        guard let preferred, preferred != source else { return target(for: source) }
+        return preferred
+    }
 }

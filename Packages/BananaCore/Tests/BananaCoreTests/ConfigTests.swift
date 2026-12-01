@@ -277,4 +277,21 @@ import Testing
         #expect(try planner.request(for: "OK", settings: settings).target == .english)
         #expect(throws: TranslationError.emptyInput) { _ = try planner.request(for: " \n ", settings: settings) }
     }
+
+    @Test func fixedTargetLanguage() throws {
+        let planner = TranslationPlanner()
+        var settings = AppSettings()
+        #expect(settings.targetLanguage == nil)
+        settings.targetLanguage = .japanese
+        #expect(try planner.request(for: "Hello world, this is a test.", settings: settings).target == .japanese)
+        #expect(try planner.request(for: "机器学习很有趣", settings: settings).target == .japanese)
+        // Already Japanese: fall back to the automatic rule instead of translating into itself.
+        #expect(try planner.request(for: "今日はとても良い天気ですね。", settings: settings).target == .simplifiedChinese)
+        settings.targetLanguage = .english
+        #expect(try planner.request(for: "Hello world, this is a test.", settings: settings).target == .simplifiedChinese)
+        #expect(LanguageRules.target(for: .english, preferred: nil) == .simplifiedChinese)
+
+        let data = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(AppSettings.self, from: data).targetLanguage == .english)
+    }
 }

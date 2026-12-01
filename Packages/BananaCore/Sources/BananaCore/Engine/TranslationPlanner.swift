@@ -10,7 +10,8 @@ public struct TranslationPlanner: Sendable {
         guard !trimmed.isEmpty else { throw TranslationError.emptyInput }
         let source = detector.resolveSource(trimmed, preferred: settings.sourceLanguage)
         return TranslationRequest(
-            text: trimmed, source: source, target: LanguageRules.target(for: source), style: settings.style)
+            text: trimmed, source: source, target: LanguageRules.target(for: source, preferred: settings.targetLanguage),
+            style: settings.style)
     }
 }
 
