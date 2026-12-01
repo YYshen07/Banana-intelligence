@@ -214,6 +214,20 @@ try {
   const leftovers = await chrome.evaluate(page, "document.querySelectorAll('[data-banana]').length");
   assert(leftovers === 0, "toolbar button toggles off: translations and markers removed, page restored");
 
+  await chrome.evaluate(page, "window.scrollTo(0, 0)");
+  assert((await chrome.evaluate(page, "document.querySelectorAll('.banana-fab').length")) === 1, "floating button is present on the page");
+  const box = await chrome.evaluate(page, "(() => { const r = document.querySelector('.banana-fab').getBoundingClientRect(); return { x: r.x + 12, y: r.y + r.height / 2 }; })()");
+  for (const type of ["mousePressed", "mouseReleased"]) {
+    await chrome.send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 }, page);
+  }
+  await chrome.waitFor(page, "document.querySelector('#p1 > .banana-tr:not(.banana-loading)')", "translation after clicking the floating button");
+  assert(await chrome.evaluate(page, "document.querySelector('.banana-fab').classList.contains('banana-on') && !document.querySelector('.banana-fab .banana-tr')"), "one click on the floating button translates the page and highlights the button");
+  for (const type of ["mousePressed", "mouseReleased"]) {
+    await chrome.send("Input.dispatchMouseEvent", { type, x: box.x, y: box.y, button: "left", clickCount: 1 }, page);
+  }
+  await chrome.waitFor(page, "document.querySelectorAll('.banana-tr').length === 0", "restore after second click");
+  assert(await chrome.evaluate(page, "!document.querySelector('.banana-fab').classList.contains('banana-on')"), "second click restores the page");
+
   console.log("PDF: bilingual reader");
   await chrome.send("Page.enable", {}, page);
   const pdfTab = await chrome.send("Target.createTarget", { url: "about:blank" });

@@ -10,7 +10,7 @@
   const BLOCK_CHILD =
     "p,li,ul,ol,h1,h2,h3,h4,h5,h6,table,tr,td,th,blockquote,dl,dd,dt,figure,figcaption,pre,div,section,article,header,footer,nav,main,aside,form,details,summary,hr,address,fieldset";
   const SKIP =
-    "code,pre,script,style,noscript,textarea,input,select,button,math,svg,canvas,video,audio,iframe,[contenteditable=''],[contenteditable='true'],[translate='no'],.notranslate,.banana-tr,.banana-toast";
+    "code,pre,script,style,noscript,textarea,input,select,button,math,svg,canvas,video,audio,iframe,[contenteditable=''],[contenteditable='true'],[translate='no'],.notranslate,.banana-tr,.banana-toast,.banana-fab";
   const MARK = "data-banana";
   const BATCH_CHARS = 2000;
   const BATCH_ITEMS = 40;
@@ -163,7 +163,7 @@
     domObserver = new MutationObserver((mutations) => {
       for (const mutation of mutations) {
         for (const node of mutation.addedNodes) {
-          if (node.nodeType !== 1 || node.classList.contains("banana-tr") || node.classList.contains("banana-toast")) continue;
+          if (node.nodeType !== 1 || /\bbanana-(tr|toast|fab)\b/.test(node.className)) continue;
           pendingRoots.add(node);
         }
       }
@@ -197,8 +197,27 @@
   function toggle() {
     if (document.contentType === "application/pdf") return { pdf: true };
     active ? stop() : start();
+    fab?.classList.toggle("banana-on", active);
     return { active };
   }
+
+  // Floating button on the right edge: one click translates the page, another restores it.
+  let fab = null;
+  function userToggle() {
+    if (toggle().pdf) api.runtime.sendMessage({ type: "openPdf" }).catch(() => {});
+  }
+  function addFab() {
+    if (fab || window.top !== window || !document.body || document.contentType === "application/pdf") return;
+    fab = document.createElement("button");
+    fab.type = "button";
+    fab.className = "banana-fab";
+    fab.textContent = "译";
+    fab.title = "Banana Intelligence：翻译此页面（再点一次恢复）";
+    fab.setAttribute("translate", "no");
+    fab.addEventListener("click", userToggle);
+    document.documentElement.appendChild(fab);
+  }
+  addFab();
 
   api.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type === "toggle") sendResponse(toggle());
@@ -219,7 +238,7 @@
       if (event.altKey !== hotkey.alt || event.ctrlKey !== hotkey.ctrl || event.metaKey !== hotkey.meta || event.shiftKey !== hotkey.shift) return;
       event.preventDefault();
       event.stopPropagation();
-      if (toggle().pdf) api.runtime.sendMessage({ type: "openPdf" }).catch(() => {});
+      userToggle();
     },
     true
   );
