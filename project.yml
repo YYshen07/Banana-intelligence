@@ -2,14 +2,14 @@ name: Banana
 options:
   bundleIdPrefix: com.yanyu
   deploymentTarget:
-    macOS: "27.3"
+    macOS: "27.0"
   createIntermediateGroups: true
   generateEmptyDirectories: true
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0.1"
+    CURRENT_PROJECT_VERSION: "2"
     DEVELOPMENT_TEAM: 8GSUX2RHW8
     ARCHS: arm64
     ENABLE_HARDENED_RUNTIME: YES
@@ -41,7 +41,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
-        LSMinimumSystemVersion: "27.3"
+        LSMinimumSystemVersion: "27.0"
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "MIT License"
     entitlements:
@@ -85,7 +85,7 @@ targets:
         CFBundleDisplayName: Banana Intelligence
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        LSMinimumSystemVersion: "27.3"
+        LSMinimumSystemVersion: "27.0"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.Safari.web-extension
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler

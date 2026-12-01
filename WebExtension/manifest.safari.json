@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Banana Intelligence",
   "description": "网页与 PDF 双语对照翻译，由本机 Banana Intelligence App 提供翻译引擎。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "icons": { "48": "icons/icon-48.png", "96": "icons/icon-96.png", "128": "icons/icon-128.png", "256": "icons/icon-256.png", "512": "icons/icon-512.png" },
   "action": {
     "default_title": "翻译此页面（双语对照）",

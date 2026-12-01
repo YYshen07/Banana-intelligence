@@ -1,11 +1,11 @@
 # Banana Intelligence
 
-macOS 27.3+ menu bar translator: local MLX model (Hy-MT2) + OpenAI-compatible cloud fallback, with Chrome / Safari extensions.
+macOS 27+ menu bar translator: local MLX model (Hy-MT2) + OpenAI-compatible cloud fallback, with Chrome / Safari extensions.
 Design decisions live in `docs/DECISIONS.md` (binding) and `docs/ARCHITECTURE.md`.
 
 ## Build and test
 
-Requires XcodeGen and an Xcode that ships the macOS 27.3 SDK plus its Metal Toolchain
+Requires XcodeGen and an Xcode that ships a macOS 27+ SDK plus its Metal Toolchain
 (`xcodebuild -downloadComponent MetalToolchain`). `scripts/build.sh` picks the right Xcode.
 
 ```bash

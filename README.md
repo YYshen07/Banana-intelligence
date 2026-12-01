@@ -17,7 +17,7 @@
 
 ## 系统要求
 
-- macOS 27.3 或更高
+- macOS 27 或更高
 - Apple Silicon（M 系列芯片），建议 16 GB 内存
 
 ## 安装
@@ -47,7 +47,7 @@
 
 ## 从源码构建
 
-需要 [XcodeGen](https://github.com/yonaskolb/XcodeGen)，以及带 macOS 27.3 SDK 与 Metal Toolchain 的 Xcode（`xcodebuild -downloadComponent MetalToolchain`）。
+需要 [XcodeGen](https://github.com/yonaskolb/XcodeGen)，以及带 macOS 27 SDK 与 Metal Toolchain 的 Xcode（`xcodebuild -downloadComponent MetalToolchain`）。
 
 ```bash
 scripts/build.sh build Debug CODE_SIGN_IDENTITY=-   # 本地未签名构建

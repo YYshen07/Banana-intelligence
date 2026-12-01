@@ -178,6 +178,7 @@ try {
   assert((await chrome.evaluate(page, "document.querySelectorAll('.banana-tr').length")) === 0, "nothing is injected before the user asks");
 
   const worker = await chrome.serviceWorker();
+  await chrome.waitFor(worker, "typeof chrome !== 'undefined' && typeof toggleTab === 'function'", "service worker ready");
   await chrome.evaluate(worker, `chrome.tabs.query({ url: "${origin}/*" }).then((tabs) => toggleTab(tabs[0]))`);
   await chrome.waitFor(page, "document.querySelector('#p1 > .banana-tr:not(.banana-loading)')", "first translation after the toolbar button");
   await chrome.waitFor(page, "!document.querySelector('#li1 > .banana-tr.banana-loading, #p2 > .banana-tr.banana-loading, #title > .banana-tr.banana-loading')", "visible paragraphs translated");
