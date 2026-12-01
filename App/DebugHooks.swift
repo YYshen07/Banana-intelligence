@@ -45,6 +45,15 @@
                 "windowsOpenAtLaunch": NSApp.windows.filter { $0.isVisible && !($0 is NSPanel) && $0.styleMask.contains(.titled) }.map(\.title),
             ]
             if let view = panel?.contentView { snapshot(view, to: directory.appendingPathComponent("popup.png")) }
+            // Real on-screen pixels of the popup region only (shows the glass over whatever is behind it).
+            if let frame = panel?.frame, panel?.isVisible == true, let primary = NSScreen.screens.first {
+                let region = "\(Int(frame.minX)),\(Int(primary.frame.height - frame.maxY)),\(Int(frame.width)),\(Int(frame.height))"
+                let capture = Process()
+                capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+                capture.arguments = ["-x", "-R", region, directory.appendingPathComponent("popup-screen.png").path]
+                try? capture.run()
+                capture.waitUntilExit()
+            }
 
             let settings = NSHostingView(rootView: SettingsView(model: model))
             settings.frame = NSRect(x: 0, y: 0, width: 560, height: 720)
