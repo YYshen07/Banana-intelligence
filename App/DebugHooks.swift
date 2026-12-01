@@ -7,13 +7,16 @@
     ///
     ///   BANANA_DEMO_TEXT="..."     translate this text and show the popup at the pointer
     ///   BANANA_DEBUG_REPORT=<dir>  after the demo finishes, write report.json + popup.png + settings.png there
-    ///   BANANA_DEMO_RECOGNIZED=1   treat the demo text as a screenshot's OCR result and switch to the original-text view
+    ///   BANANA_DEMO_RECOGNIZED=<off|recognized|translation>
+    ///                              treat the demo text as a screenshot's OCR result with that auto-copy mode,
+    ///                              then switch to the original-text view
     enum DebugHooks {
         static func run(model: AppModel) async {
             let environment = ProcessInfo.processInfo.environment
             guard let text = environment["BANANA_DEMO_TEXT"] else { return }
-            let asScreenshot = environment["BANANA_DEMO_RECOGNIZED"] != nil
-            model.translate(text, near: nil, recognized: asScreenshot ? text : nil)
+            let autoCopy = environment["BANANA_DEMO_RECOGNIZED"].map { ScreenshotAutoCopy(rawValue: $0) ?? .off }
+            let asScreenshot = autoCopy != nil
+            model.translate(text, near: nil, recognized: asScreenshot ? text : nil, autoCopy: autoCopy ?? .off)
             guard let directory = environment["BANANA_DEBUG_REPORT"].map(URL.init(fileURLWithPath:)) else { return }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
@@ -34,6 +37,8 @@
                 "phase": String(describing: model.popup.model.phase),
                 "translation": model.popup.model.translation,
                 "showsRecognized": model.popup.model.showsRecognized,
+                "screenshotAutoCopy": (autoCopy ?? .off).rawValue,
+                "pasteboard": NSPasteboard.general.string(forType: .string) ?? "",
                 "panelVisible": panel?.isVisible ?? false,
                 "panelIsKey": panel?.isKeyWindow ?? false,
                 "panelFrame": panel.map { NSStringFromRect($0.frame) } ?? "",

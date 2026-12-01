@@ -65,6 +65,9 @@ struct MenuContent: View {
     var body: some View {
         Button("划词翻译　\(model.settings.selectionHotkey.displayString)") { model.translateSelection() }
         Button("截图翻译　\(model.settings.screenshotHotkey.displayString)") { model.translateScreenshot() }
+        Picker("截图后自动复制", selection: $model.settings.screenshotAutoCopy) {
+            ForEach(ScreenshotAutoCopy.allCases, id: \.self) { Text($0.displayName).tag($0) }
+        }
         Divider()
         Text(model.statusLine)
         Divider()

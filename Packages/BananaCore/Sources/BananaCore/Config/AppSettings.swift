@@ -1,5 +1,22 @@
 import Foundation
 
+/// What a screenshot translation puts on the pasteboard by itself (C26).
+public enum ScreenshotAutoCopy: String, CaseIterable, Codable, Sendable {
+    case off
+    /// The text recognized in the screenshot, as soon as OCR finishes.
+    case recognized
+    /// The translation, once it is complete.
+    case translation
+
+    public var displayName: String {
+        switch self {
+        case .off: "不自动复制"
+        case .recognized: "复制原文"
+        case .translation: "复制译文"
+        }
+    }
+}
+
 /// All user-facing configuration. API keys are not here; they live in the Keychain.
 public struct AppSettings: Codable, Equatable, Sendable {
     /// nil = auto-detect (C12).
@@ -18,6 +35,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var selectionHotkey: Hotkey
     public var screenshotHotkey: Hotkey
     public var appearance: PopupAppearance
+    public var screenshotAutoCopy: ScreenshotAutoCopy
 
     public static let thresholdRange = 100...20_000
 
@@ -34,6 +52,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         selectionHotkey = .defaultSelection
         screenshotHotkey = .defaultScreenshot
         appearance = PopupAppearance()
+        screenshotAutoCopy = .off
     }
 
     /// Tolerant decoding: unknown / missing keys fall back to defaults so old stores keep working.
@@ -55,6 +74,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         read(.selectionHotkey, into: &selectionHotkey)
         read(.screenshotHotkey, into: &screenshotHotkey)
         read(.appearance, into: &appearance)
+        read(.screenshotAutoCopy, into: &screenshotAutoCopy)
         cloudThreshold = min(max(cloudThreshold, Self.thresholdRange.lowerBound), Self.thresholdRange.upperBound)
         if ModelCatalog.builtIn.model(id: modelID) == nil { modelID = ModelCatalog.builtIn.defaultModel.id }
     }

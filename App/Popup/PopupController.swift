@@ -25,8 +25,12 @@ final class PopupController {
 
     // MARK: - Presenting
 
-    /// `recognized` is the OCR text of a screenshot, offered behind the card's top-right toggle.
-    func present(request: TranslationRequest, engine: any TranslationEngine, near anchor: CGRect?, recognized: String? = nil) {
+    /// `recognized` is the OCR text of a screenshot, offered behind the card's toggle button.
+    /// `copiesTranslation` puts the finished translation on the pasteboard (C26).
+    func present(
+        request: TranslationRequest, engine: any TranslationEngine, near anchor: CGRect?, recognized: String? = nil,
+        copiesTranslation: Bool = false
+    ) {
         task?.cancel()
         model.translation = ""
         model.recognized = recognized
@@ -35,7 +39,7 @@ final class PopupController {
         model.waitingText = "翻译中…"
         model.phase = .waiting
         show(near: anchor)
-        task = Task { [model] in
+        task = Task { [model, weak self] in
             do {
                 for try await delta in engine.translate(request) {
                     if Task.isCancelled { return }
@@ -44,6 +48,10 @@ final class PopupController {
                 }
                 if Task.isCancelled { return }
                 model.phase = model.translation.isEmpty ? .failed("没有得到译文") : .done
+                if copiesTranslation, model.phase == .done {
+                    self?.copy(model.translation)
+                    if !model.showsRecognized { self?.flashCopied() }
+                }
             } catch is CancellationError {
             } catch {
                 if !Task.isCancelled { model.phase = .failed(error.localizedDescription) }
@@ -82,10 +90,18 @@ final class PopupController {
     }
 
     func copyTranslation() {
-        let text = model.copyableText
-        guard !text.isEmpty else { return }
+        guard !model.copyableText.isEmpty else { return }
+        copy(model.copyableText)
+        flashCopied()
+    }
+
+    func copy(_ text: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// Turns the copy button into a check mark for a moment.
+    private func flashCopied() {
         model.copied = true
         copyReset?.cancel()
         copyReset = Task { [model] in

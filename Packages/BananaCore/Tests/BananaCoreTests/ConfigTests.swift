@@ -25,6 +25,17 @@ import Testing
         #expect(settings.keepModelResident)
         #expect(settings.selectionHotkey.displayString == "⌥D")
         #expect(settings.screenshotHotkey.displayString == "⌥S")
+        #expect(settings.screenshotAutoCopy == .off)
+    }
+
+    @Test func screenshotAutoCopyDecodesTolerantly() throws {
+        var settings = AppSettings()
+        settings.screenshotAutoCopy = .recognized
+        let data = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(AppSettings.self, from: data).screenshotAutoCopy == .recognized)
+        let unknown = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"screenshotAutoCopy":"everything"}"#.utf8))
+        #expect(unknown.screenshotAutoCopy == .off)
+        #expect(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).screenshotAutoCopy == .off)
     }
 
     @Test func storeRoundTripsAndReloads() {

@@ -2,7 +2,7 @@ import BananaCore
 import SwiftUI
 
 /// The translation popup: Liquid Glass card with streamed text, a settings button and a copy button, plus a
-/// top-right toggle to the recognized text for screenshots. Nothing else (C16, C25).
+/// toggle to the recognized text for screenshots, left of the copy button. Nothing else (C16, C25).
 struct PopupView: View {
     static let width: CGFloat = 400
     static let maxTextHeight: CGFloat = 380
@@ -32,7 +32,6 @@ struct PopupView: View {
         VStack(alignment: .leading, spacing: 10) {
             ScrollView {
                 content
-                    .padding(.trailing, model.recognized == nil ? 0 : 30)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { textHeight = $0 }
             }
@@ -44,15 +43,6 @@ struct PopupView: View {
         .padding(.horizontal, 18)
         .padding(.top, 16)
         .padding(.bottom, 10)
-        .overlay(alignment: .topTrailing) {
-            if model.recognized != nil {
-                iconButton(
-                    model.showsRecognized ? "translate" : "text.viewfinder",
-                    help: model.showsRecognized ? "显示译文" : "显示识别的原文", action: onToggleRecognized
-                )
-                .padding(12)
-            }
-        }
     }
 
     @ViewBuilder private var content: some View {
@@ -100,6 +90,11 @@ struct PopupView: View {
                 ProgressView().controlSize(.mini)
             }
             Spacer()
+            if model.recognized != nil {
+                iconButton(
+                    model.showsRecognized ? "translate" : "text.viewfinder",
+                    help: model.showsRecognized ? "显示译文" : "显示识别的原文", action: onToggleRecognized)
+            }
             if model.visibleRecognized != nil || hasTranslation {
                 iconButton(
                     model.copied ? "checkmark" : "doc.on.doc", help: model.visibleRecognized == nil ? "复制译文（⌘C）" : "复制原文（⌘C）",

@@ -158,17 +158,20 @@ final class AppModel {
                     popup.showMessage("截图中没有识别到文字", near: capture.anchor)
                     return
                 }
-                translate(text, near: capture.anchor, recognized: text)
+                translate(text, near: capture.anchor, recognized: text, autoCopy: settings.screenshotAutoCopy)
             } catch {
                 popup.showMessage(error.localizedDescription, near: nil)
             }
         }
     }
 
-    func translate(_ text: String, near anchor: CGRect?, recognized: String? = nil) {
+    func translate(_ text: String, near anchor: CGRect?, recognized: String? = nil, autoCopy: ScreenshotAutoCopy = .off) {
+        // Before planning, so the recognized text is copied even when the translation cannot start.
+        if autoCopy == .recognized, let recognized { popup.copy(recognized) }
         do {
             let request = try planner.request(for: text, settings: settings)
-            popup.present(request: request, engine: runtime.router, near: anchor, recognized: recognized)
+            popup.present(
+                request: request, engine: runtime.router, near: anchor, recognized: recognized, copiesTranslation: autoCopy == .translation)
         } catch {
             popup.showMessage(error.localizedDescription, near: anchor)
         }
