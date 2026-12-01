@@ -201,6 +201,15 @@
     return { active };
   }
 
+  // Peeled banana with a bite (same shape as the app icon); colors come from inject.css.
+  const BANANA_SVG =
+    '<svg viewBox="150 140 724 750" aria-hidden="true"><defs><mask id="banana-fab-bite"><rect x="0" y="0" width="1024" height="1024" fill="#fff"/>' +
+    '<circle cx="628" cy="772" r="92"/><circle cx="596" cy="860" r="48"/></mask></defs><g transform="translate(0 1024) scale(1 -1)">' +
+    '<path class="banana-peel" d="M418 540C330 560 236 500 196 372C290 400 360 440 440 400ZM606 540C694 560 788 500 828 372C734 400 664 440 584 400Z"/>' +
+    '<rect class="banana-flesh" x="430" y="420" width="164" height="450" rx="82" mask="url(#banana-fab-bite)"/>' +
+    '<path class="banana-peel" d="M414 520C410 380 440 240 486 178Q512 150 538 178C584 240 614 380 610 520Z"/>' +
+    '<path class="banana-front" d="M440 548Q512 572 584 548C590 440 556 340 512 300C468 340 434 440 440 548Z"/></g></svg>';
+
   // Floating button on the right edge: one click translates the page, another restores it.
   let fab = null;
   function userToggle() {
@@ -211,7 +220,8 @@
     fab = document.createElement("button");
     fab.type = "button";
     fab.className = "banana-fab";
-    fab.textContent = "译";
+    fab.innerHTML = BANANA_SVG;
+    fab.setAttribute("aria-label", "翻译此页面");
     fab.title = "Banana Intelligence：翻译此页面（再点一次恢复）";
     fab.setAttribute("translate", "no");
     fab.addEventListener("click", userToggle);
