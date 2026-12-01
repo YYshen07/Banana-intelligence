@@ -24,6 +24,8 @@ DERIVED_DATA="${BANANA_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/B
 echo "DerivedData: $DERIVED_DATA" >&2
 
 xcodegen generate --quiet
+# The appex gets its web resources from a script phase; drop the old product so it is always re-sealed and re-signed.
+rm -rf "$DERIVED_DATA/Build/Products/$CONFIG/BananaSafariExtension.appex" "$DERIVED_DATA/Build/Products/$CONFIG/Banana.app/Contents/PlugIns"
 xcodebuild -project Banana.xcodeproj -scheme Banana -configuration "$CONFIG" \
   -derivedDataPath "$DERIVED_DATA" -destination 'platform=macOS,arch=arm64' \
   -skipMacroValidation -skipPackagePluginValidation "$ACTION" "${@:3}"
