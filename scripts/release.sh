@@ -9,8 +9,10 @@ VERSION="$(awk -F'"' '/MARKETING_VERSION/ {print $2; exit}' project.yml)"
 IDENTITY="Developer ID Application"
 DMG="dist/BananaIntelligence-$VERSION.dmg"
 
+export BANANA_DERIVED_DATA="$HOME/Library/Developer/Xcode/DerivedData/Banana-release"
+mkdir -p build
 scripts/build.sh build Release > build/release-build.log 2>&1 || { tail -30 build/release-build.log; exit 1; }
-APP="$(ls -d "$HOME"/Library/Developer/Xcode/DerivedData/Banana-build-*/Build/Products/Release/Banana.app | head -1)"
+APP="$BANANA_DERIVED_DATA/Build/Products/Release/Banana.app"
 codesign --verify --deep --strict "$APP"
 if codesign -d --entitlements - "$APP" 2>/dev/null | grep -q get-task-allow; then
   echo "error: Release app carries get-task-allow" >&2

@@ -17,7 +17,7 @@ struct HotkeyRecorder: View {
                 .font(.system(.body, design: .rounded).weight(.medium))
                 .frame(minWidth: 110)
         }
-        .buttonStyle(.glass)
+        .glassButtonStyle()
         .tint(recording ? .accentColor : nil)
         .onDisappear { stop() }
         .help("点击后按下新的组合键；Esc 取消，Delete 恢复默认")

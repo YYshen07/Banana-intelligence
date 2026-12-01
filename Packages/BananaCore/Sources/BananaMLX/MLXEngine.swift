@@ -2,7 +2,6 @@ import BananaCore
 import Foundation
 import HuggingFace
 import MLX
-import MLXFoundationModels
 import MLXHuggingFace
 import MLXLLM
 import MLXLMCommon
@@ -17,7 +16,7 @@ public actor MLXEngine: TranslationEngine {
     private nonisolated let locator: HFCacheLocator
     private let logger = Logger(subsystem: BananaInfo.bundleIdentifier, category: "MLXEngine")
 
-    private var model: MLXLanguageModel?
+    private var container: ModelContainer?
     private var keepResident: Bool
     private let idleEvictionDelay: Duration
     private var activeRequests = 0
@@ -105,8 +104,7 @@ public actor MLXEngine: TranslationEngine {
     /// Releases the weights from memory. The files stay on disk.
     public func evict() async {
         idleTask?.cancel()
-        await model?.evict()
-        model = nil
+        container = nil
         MLX.Memory.clearCache()
         if state == .ready || state == .loading { state = .downloaded }
     }
@@ -188,27 +186,24 @@ public actor MLXEngine: TranslationEngine {
             state = .notDownloaded
             throw TranslationError.engineUnavailable("本地模型尚未下载，请在设置中下载")
         }
-        if model == nil {
-            let configuration = ModelConfiguration(
-                directory: directory, extraEOSTokens: Set(descriptor.extraEOSTokens))
-            model = MLXLanguageModel(
-                configuration: configuration, capabilities: [],
-                weightsLocation: { _ in directory },
-                load: { configuration, progress in
-                    try await loadModelContainer(
-                        from: #hubDownloader(), using: #huggingFaceTokenizerLoader(),
-                        configuration: configuration, progress: progress)
-                })
-        }
+        if let container { return container }
         if state != .ready { state = .loading }
+        Self.configureMemoryOnce
         do {
-            return try await model!.loadContainer()
+            // The configuration points at a local directory, so the downloader is never used.
+            let loaded = try await loadModelContainer(
+                from: #hubDownloader(), using: #huggingFaceTokenizerLoader(),
+                configuration: ModelConfiguration(directory: directory, extraEOSTokens: Set(descriptor.extraEOSTokens)))
+            container = loaded
+            return loaded
         } catch {
-            model = nil
             state = .failed(error.localizedDescription)
             throw error
         }
     }
+
+    /// Caps MLX's buffer-reuse pool so freed generation buffers do not pile up next to the weights.
+    private static let configureMemoryOnce: Void = { MLX.Memory.cacheLimit = 256 * 1024 * 1024 }()
 
     private func generate(_ request: TranslationRequest, onDelta: (String) -> Void) async throws {
         let text = request.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -262,7 +257,7 @@ public actor MLXEngine: TranslationEngine {
 
     private func scheduleIdleEviction() {
         idleTask?.cancel()
-        guard !keepResident, activeRequests == 0, model != nil else { return }
+        guard !keepResident, activeRequests == 0, container != nil else { return }
         idleTask = Task { [weak self, idleEvictionDelay] in
             try? await Task.sleep(for: idleEvictionDelay)
             guard !Task.isCancelled else { return }

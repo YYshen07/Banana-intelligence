@@ -1,6 +1,6 @@
 #!/bin/bash
 # Usage: scripts/build.sh [build|test] [Debug|Release]
-# Generates the Xcode project and builds/tests with an Xcode that ships the macOS 27.3 SDK.
+# Generates the Xcode project and builds/tests with an Xcode whose SDK has the Liquid Glass APIs (macOS 26+).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -9,13 +9,13 @@ CONFIG="${2:-Debug}"
 
 if [[ -z "${DEVELOPER_DIR:-}" ]]; then
   for xcode in /Applications/Xcode.app /Applications/Xcode-beta.app; do
-    if ls "$xcode/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs" 2>/dev/null | grep -q "MacOSX27\.[3-9]"; then
+    if ls "$xcode/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs" 2>/dev/null | grep -Eq "MacOSX(2[6-9]|[3-9][0-9])"; then
       export DEVELOPER_DIR="$xcode/Contents/Developer"
       break
     fi
   done
 fi
-: "${DEVELOPER_DIR:?No Xcode with the macOS 27.3+ SDK found}"
+: "${DEVELOPER_DIR:?No Xcode with a macOS 26+ SDK found}"
 
 # Keep build products out of ~/Documents: test runners there block on a TCC folder-access prompt.
 # One directory per Xcode build: prebuilt swift-syntax modules are tied to the toolchain that fetched them.

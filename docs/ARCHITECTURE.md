@@ -271,7 +271,8 @@ Chrome 的 native host **复用主程序二进制**（同一签名、同一 Keyc
 | 构建 | deployment target 27.3 需要带 `MacOSX27.3.sdk` 的 Xcode（27.3 beta）。`scripts/build.sh` 自动选择；DerivedData 放在 `~/Library/Developer/Xcode/DerivedData/Banana-build-<Xcode build>`，不放仓库内（`~/Documents` 下的测试进程会卡在文稿目录授权弹窗）。 |
 | 包结构 | `Packages/BananaCore` 含两个 target：`BananaCore`（纯逻辑，无 MLX）与 `BananaMLX`（`MLXEngine`、运行时装配）。Safari appex 只链接 `BananaCore`。 |
 | 引擎协议 | `translate(_ request: TranslationRequest)`，请求携带源语言、目标语言与翻译风格；`translateBatch(_:source:target:style:)`。 |
-| 本地模型 | `MLXEngine` 用 `MLXLanguageModel`（`MLXFoundationModels`）管理加载 / `evict()`，推理走 `MLXLMCommon` 的 `ModelContainer.generate`；权重直接读 `~/.cache/huggingface/hub` 的 snapshot（兼容新版共享 blob 布局），下载用 `HubClient(host:)` 切换 `huggingface.co` / `hf-mirror.com`。Hy-MT2 使用官方单轮 prompt 模板与推荐采样参数，不加 system prompt。 |
+| 最低系统 | macOS 14.0（C21）。新系统 API 统一在 `App/Compat.swift` 里用 `#available` 降级。 |
+| 本地模型 | `MLXEngine` 直接持有 `MLXLMCommon.ModelContainer`（释放引用 + 清 MLX 缓存即 `evict()`），推理走 `ModelContainer.generate`；权重直接读 `~/.cache/huggingface/hub` 的 snapshot（兼容新版共享 blob 布局），下载用 `HubClient(host:)` 切换 `huggingface.co` / `hf-mirror.com`。Hy-MT2 使用官方单轮 prompt 模板与推荐采样参数，不加 system prompt。 |
 | 模型清单 | `ModelCatalog.builtIn`（内置 JSON，数据驱动）：仓库、大小、prompt 家族、采样参数、额外 EOS。v1 只有 `Hy-MT2-1.8B-4bit`。 |
 | 路由 | `RoutingPolicy`：本地与云端都可用时按字数阈值分流；只有一方可用时走该方；都不可用报错。批量（网页 / PDF）按该批总字数判断。留在本地的长文本按 800 字分块顺序翻译。常驻关闭时闲置 60 秒 `evict()`。 |
 | 源语言列表 | 草案中的列表是 Apple 端侧模型的语种；改为 Hy-MT2 支持的语种子集（去掉 sv / da / nb，加入 ru / th / ar）。 |

@@ -93,7 +93,7 @@ private struct ModelSection: View {
     @ViewBuilder private var actionButton: some View {
         switch model.modelState {
         case .downloading: Button("取消下载") { model.cancelDownload() }
-        case .notDownloaded, .failed: Button("下载模型") { model.downloadModel() }.buttonStyle(.glassProminent)
+        case .notDownloaded, .failed: Button("下载模型") { model.downloadModel() }.glassButtonStyle(prominent: true)
         case .downloaded, .loading, .ready: EmptyView()
         }
     }
@@ -263,7 +263,7 @@ private struct BrowserSection: View {
         Section {
             LabeledContent {
                 Button("安装到 Chrome…") { model.installChromeExtension() }
-                    .buttonStyle(.glassProminent)
+                    .glassButtonStyle(prominent: true)
             } label: {
                 Text("Chrome 扩展")
                 Text(model.chromeHostInstalled ? "App 已与 Chrome 建立连接通道" : "未检测到 Google Chrome")

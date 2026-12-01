@@ -79,7 +79,7 @@ struct PopupView: View {
                     .font(.system(size: 12, weight: .medium))
                     .contentTransition(.symbolEffect(.replace))
             }
-            .buttonStyle(.glass)
+            .glassButtonStyle()
             .controlSize(.small)
             .help("复制译文（⌘C）")
         }

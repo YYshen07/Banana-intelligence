@@ -17,7 +17,7 @@
 
 ## 系统要求
 
-- macOS 27.3 或更高
+- macOS 14 (Sonoma) 或更高。浮窗的 Liquid Glass 质感需要 macOS 26+，更早的系统用毛玻璃材质代替
 - Apple Silicon（M 系列芯片），建议 16 GB 内存
 
 ## 安装
@@ -47,7 +47,7 @@
 
 ## 从源码构建
 
-需要 [XcodeGen](https://github.com/yonaskolb/XcodeGen)，以及带 macOS 27.3 SDK 与 Metal Toolchain 的 Xcode（`xcodebuild -downloadComponent MetalToolchain`）。
+需要 [XcodeGen](https://github.com/yonaskolb/XcodeGen)，以及带 macOS 26+ SDK（Liquid Glass API）与 Metal Toolchain 的 Xcode（`xcodebuild -downloadComponent MetalToolchain`）。
 
 ```bash
 scripts/build.sh build Debug CODE_SIGN_IDENTITY=-   # 本地未签名构建
