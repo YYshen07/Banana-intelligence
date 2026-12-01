@@ -54,3 +54,21 @@ test("no third-party or remote code", () => {
     assert.ok(!/https?:\/\/(?!www\.w3\.org)[^"'\s]+\.(js|mjs)/.test(source), `${file} loads remote code`);
   }
 });
+
+test("packaged scripts are ASCII-only and still parse (Safari reads them with a legacy encoding)", () => {
+  const { execFileSync } = require("node:child_process");
+  const os = require("node:os");
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "banana-pkg-"));
+  try {
+    execFileSync(path.join(root, "../scripts/package-extension.sh"), ["safari", out]);
+    for (const file of ["background.js", "content.js", "lang.js"]) {
+      const packaged = fs.readFileSync(path.join(out, file));
+      assert.ok(packaged.every((byte) => byte < 0x80), `${file} contains non-ASCII bytes`);
+      const source = fs.readFileSync(path.join(root, file), "utf8");
+      assert.notEqual(packaged.toString("latin1"), source, `${file} should have had characters to escape`);
+      new Function(packaged.toString("latin1"));
+    }
+  } finally {
+    fs.rmSync(out, { recursive: true, force: true });
+  }
+});
