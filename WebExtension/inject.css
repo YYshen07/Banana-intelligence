@@ -1,0 +1,54 @@
+/* Banana Intelligence: translation inserted under each paragraph. Inherits the paragraph's typography. */
+.banana-tr {
+  display: block;
+  flex-basis: 100%;
+  margin-top: 0.3em;
+  padding-left: 0.6em;
+  border-left: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  color: inherit;
+  opacity: 0.86;
+  font-weight: inherit;
+  white-space: normal;
+}
+.banana-tr.banana-loading {
+  min-height: 0.9em;
+  width: 40%;
+  margin-top: 0.5em;
+  border-left-color: transparent;
+  border-radius: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, currentColor 9%, transparent) 25%, color-mix(in srgb, currentColor 18%, transparent) 50%, color-mix(in srgb, currentColor 9%, transparent) 75%);
+  background-size: 200% 100%;
+  animation: banana-shimmer 1.4s linear infinite;
+}
+.banana-tr.banana-error {
+  opacity: 0.6;
+  font-size: 0.85em;
+}
+@keyframes banana-shimmer {
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .banana-tr.banana-loading { animation: none; }
+}
+.banana-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483647;
+  max-width: 360px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font: 13px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  color: #1d1d1f;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16), inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  .banana-toast {
+    color: #f5f5f7;
+    background: rgba(40, 40, 42, 0.78);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  }
+}

@@ -28,6 +28,7 @@ targets:
         product: BananaCore
       - package: BananaCore
         product: BananaMLX
+      - target: BananaSafariExtension
     info:
       path: App/Info.plist
       properties:
@@ -52,6 +53,47 @@ targets:
         CODE_SIGN_STYLE: Manual
       configs:
         # A stable identity keeps Accessibility / Keychain grants across rebuilds.
+        Debug:
+          CODE_SIGN_IDENTITY: "Apple Development"
+        Release:
+          CODE_SIGN_IDENTITY: "Developer ID Application"
+  BananaSafariExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: SafariExtension
+    dependencies:
+      - package: BananaCore
+        product: BananaCore
+    # Shared WebExtension sources + Safari manifest go straight into the appex resources.
+    postCompileScripts:
+      - name: Copy WebExtension
+        script: '"$SRCROOT/scripts/package-extension.sh" safari "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"'
+        basedOnDependencyAnalysis: false
+    info:
+      path: SafariExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Banana Intelligence
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: "27.3"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
+    entitlements:
+      path: SafariExtension/SafariExtension.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.application-groups:
+          - 8GSUX2RHW8.com.yanyu.banana-intelligence
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yanyu.banana-intelligence.SafariExtension
+        PRODUCT_NAME: BananaSafariExtension
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        CODE_SIGN_STYLE: Manual
+      configs:
         Debug:
           CODE_SIGN_IDENTITY: "Apple Development"
         Release:

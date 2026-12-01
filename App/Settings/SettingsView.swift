@@ -13,6 +13,7 @@ struct SettingsView: View {
             TranslationSection(model: model)
             HotkeySection(model: model)
             AppearanceSection(appearance: $model.settings.appearance)
+            BrowserSection(model: model)
             PermissionSection(model: model)
         }
         .formStyle(.grouped)
@@ -246,5 +247,35 @@ private struct PermissionSection: View {
 
     private func open(_ url: String) {
         if let url = URL(string: url) { NSWorkspace.shared.open(url) }
+    }
+}
+
+private struct BrowserSection: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        Section {
+            LabeledContent {
+                HStack {
+                    if model.chromeHostInstalled {
+                        Label("已连接", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    } else {
+                        Text("未检测到 Chrome").foregroundStyle(.secondary)
+                    }
+                    Button("重新安装") { model.reinstallChromeHost() }
+                }
+            } label: {
+                Text("Chrome 扩展")
+                Text("Native Messaging 主机随 App 启动自动注册；扩展从 Release 的 zip 以开发者模式加载。")
+            }
+            LabeledContent {
+                Button("打开 Safari 扩展设置") { SafariExtensionSupport.openPreferences() }
+            } label: {
+                Text("Safari 扩展")
+                Text("在 Safari 设置 → 扩展 中启用 \(BananaInfo.appName)，并允许访问网站。")
+            }
+        } header: {
+            Text("浏览器扩展")
+        }
     }
 }

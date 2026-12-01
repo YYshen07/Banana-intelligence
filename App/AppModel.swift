@@ -12,6 +12,7 @@ final class AppModel {
     @ObservationIgnored let runtime: BananaRuntime
     @ObservationIgnored let hotkeys = HotkeyCenter.shared
     @ObservationIgnored let popup: PopupController
+    @ObservationIgnored let bridge = BridgeService()
     @ObservationIgnored private let logger = Logger(subsystem: BananaInfo.bundleIdentifier, category: "App")
     @ObservationIgnored private let planner = TranslationPlanner()
 
@@ -35,6 +36,7 @@ final class AppModel {
     var hotkeyConflicts: Set<HotkeyAction> = []
     var accessibilityGranted = false
     var lastError: String?
+    var chromeHostInstalled = false
 
     private init() {
         runtime = BananaRuntime()
@@ -61,6 +63,8 @@ final class AppModel {
         registerHotkeys()
         refreshPermissions()
         refreshUsage()
+        bridge.start(runtime: runtime)
+        chromeHostInstalled = bridge.chromeHostInstalled
         Task {
             await runtime.local.observeState { state in
                 Task { @MainActor in AppModel.shared.modelStateChanged(state) }
@@ -188,6 +192,11 @@ final class AppModel {
             do { try await runtime.local.deleteCache() } catch { lastError = "删除失败：\(error.localizedDescription)" }
             refreshUsage()
         }
+    }
+
+    func reinstallChromeHost() {
+        bridge.installChromeHost()
+        chromeHostInstalled = bridge.chromeHostInstalled
     }
 
     func releaseMemory() {

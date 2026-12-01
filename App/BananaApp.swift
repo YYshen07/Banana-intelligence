@@ -5,6 +5,8 @@ import SwiftUI
 @main
 enum BananaMain {
     static func main() {
+        // Chrome launches this same binary as its Native Messaging host; no UI in that mode.
+        if ChromeHostManifest.isNativeHostInvocation(CommandLine.arguments) { NativeHost.run() }
         BananaApp.main()
     }
 }
@@ -30,6 +32,10 @@ struct BananaApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppModel.shared.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        AppModel.shared.bridge.stop()
     }
 }
 
