@@ -183,6 +183,12 @@ private struct TranslationSection: View {
             Picker("翻译风格", selection: $model.settings.style) {
                 ForEach(TranslationStyle.allCases, id: \.self) { Text($0.displayName).tag($0) }
             }
+            Picker(selection: $model.settings.screenshotAutoCopy) {
+                ForEach(ScreenshotAutoCopy.allCases, id: \.self) { Text($0.displayName).tag($0) }
+            } label: {
+                Text("截图后自动复制")
+                Text("原文在识别完成时复制，译文在翻译完成后复制；划词翻译不自动复制")
+            }
         } header: {
             Text("翻译")
         }
