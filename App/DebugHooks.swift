@@ -1,0 +1,74 @@
+#if DEBUG
+    import AppKit
+    import BananaCore
+    import SwiftUI
+
+    /// Development-only self check, driven by environment variables. Not compiled into Release builds.
+    ///
+    ///   BANANA_DEMO_TEXT="..."     translate this text and show the popup at the pointer
+    ///   BANANA_DEBUG_REPORT=<dir>  after the demo finishes, write report.json + popup.png + settings.png there
+    enum DebugHooks {
+        static func run(model: AppModel) async {
+            let environment = ProcessInfo.processInfo.environment
+            guard let text = environment["BANANA_DEMO_TEXT"] else { return }
+            model.translate(text, near: nil)
+            guard let directory = environment["BANANA_DEBUG_REPORT"].map(URL.init(fileURLWithPath:)) else { return }
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+
+            var sizes: [Double] = []
+            let deadline = ContinuousClock.now + .seconds(60)
+            while model.popup.model.isBusy, ContinuousClock.now < deadline {
+                if let height = model.popup.debugPanel?.frame.height { sizes.append(Double(height)) }
+                try? await Task.sleep(for: .milliseconds(30))
+            }
+            try? await Task.sleep(for: .milliseconds(400))
+
+            let panel = model.popup.debugPanel
+            var report: [String: Any] = [
+                "phase": String(describing: model.popup.model.phase),
+                "translation": model.popup.model.translation,
+                "panelVisible": panel?.isVisible ?? false,
+                "panelIsKey": panel?.isKeyWindow ?? false,
+                "panelFrame": panel.map { NSStringFromRect($0.frame) } ?? "",
+                "panelLevel": panel?.level.rawValue ?? 0,
+                "heightsWhileStreaming": Array(Set(sizes)).sorted(),
+                "modelState": String(describing: model.modelState),
+                "hotkeyConflicts": model.hotkeyConflicts.map { String(describing: $0) },
+                "selectionHotkey": model.settings.selectionHotkey.displayString,
+                "screenshotHotkey": model.settings.screenshotHotkey.displayString,
+                "accessibilityGranted": model.accessibilityGranted,
+                "chromeHostInstalled": model.chromeHostInstalled,
+                "cloudConfigured": model.runtime.cloudConfiguration.isComplete,
+                "cloudBaseURL": model.settings.openAIBaseURL,
+                "cloudModel": model.settings.openAIModel,
+                "appearancePreset": model.settings.appearance.presetID,
+            ]
+            if let view = panel?.contentView { snapshot(view, to: directory.appendingPathComponent("popup.png")) }
+
+            let settings = NSHostingView(rootView: SettingsView(model: model))
+            settings.frame = NSRect(x: 0, y: 0, width: 560, height: 720)
+            let window = NSWindow(contentRect: settings.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            window.contentView = settings
+            window.layoutIfNeeded()
+            try? await Task.sleep(for: .milliseconds(300))
+            snapshot(settings, to: directory.appendingPathComponent("settings.png"))
+
+            // Esc must dismiss the popup.
+            panel?.cancelOperation(nil)
+            report["panelVisibleAfterEsc"] = panel?.isVisible ?? false
+            if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+                try? data.write(to: directory.appendingPathComponent("report.json"))
+            }
+        }
+
+        private static func snapshot(_ view: NSView, to url: URL) {
+            guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: url)
+        }
+    }
+
+    extension PopupController {
+        var debugPanel: NSPanel? { panelForDebugging }
+    }
+#endif

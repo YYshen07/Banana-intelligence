@@ -10,6 +10,7 @@ final class PopupController {
     }
 
     private var panel: PopupPanel?
+    var panelForDebugging: NSPanel? { panel }
     private var task: Task<Void, Never>?
     private var clickMonitor: Any?
     private var copyReset: Task<Void, Never>?

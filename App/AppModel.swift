@@ -73,8 +73,7 @@ final class AppModel {
                 try? await runtime.local.prepare()
             }
             #if DEBUG
-                // Dev hook: `BANANA_DEMO_TEXT="..." Banana` shows the popup for the given text at the pointer.
-                if let demo = ProcessInfo.processInfo.environment["BANANA_DEMO_TEXT"] { translate(demo, near: nil) }
+                await DebugHooks.run(model: self)
             #endif
         }
         // Keychain reads can block on a user prompt; keep them off the main thread.
