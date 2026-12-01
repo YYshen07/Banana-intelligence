@@ -4,11 +4,16 @@ import Testing
 @testable import BananaCore
 
 @Suite struct ConfigTests {
-    func makeDefaults() -> UserDefaults {
+    /// Runs `body` with a throwaway defaults domain and removes it afterwards.
+    func withDefaults(_ body: (UserDefaults) throws -> Void) rethrows {
         let name = "banana-tests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
-        return defaults
+        defer {
+            defaults.removePersistentDomain(forName: name)
+            defaults.synchronize()
+            try? FileManager.default.removeItem(atPath: NSHomeDirectory() + "/Library/Preferences/\(name).plist")
+        }
+        try body(defaults)
     }
 
     @Test func defaultsMatchDecisions() {
@@ -24,7 +29,10 @@ import Testing
     }
 
     @Test func storeRoundTripsAndReloads() {
-        let defaults = makeDefaults()
+        withDefaults(storeRoundTrip)
+    }
+
+    func storeRoundTrip(_ defaults: UserDefaults) {
         let store = SettingsStore(defaults: defaults)
         var settings = store.settings
         settings.sourceLanguage = .japanese

@@ -11,7 +11,7 @@ import os
 
 /// Local translation engine backed by an MLX model from the Hugging Face hub cache.
 public actor MLXEngine: TranslationEngine {
-    public static let idleEvictionDelay: Duration = .seconds(60)
+    public static let defaultIdleEvictionDelay: Duration = .seconds(60)
 
     public nonisolated let descriptor: BananaCore.ModelDescriptor
     private nonisolated let locator: HFCacheLocator
@@ -19,6 +19,7 @@ public actor MLXEngine: TranslationEngine {
 
     private var model: MLXLanguageModel?
     private var keepResident: Bool
+    private let idleEvictionDelay: Duration
     private var activeRequests = 0
     private var idleTask: Task<Void, Never>?
     private var downloadTask: Task<Void, Error>?
@@ -29,8 +30,10 @@ public actor MLXEngine: TranslationEngine {
 
     public init(
         descriptor: BananaCore.ModelDescriptor = ModelCatalog.builtIn.defaultModel,
-        locator: HFCacheLocator = HFCacheLocator(), keepResident: Bool = true
+        locator: HFCacheLocator = HFCacheLocator(), keepResident: Bool = true,
+        idleEvictionDelay: Duration = MLXEngine.defaultIdleEvictionDelay
     ) {
+        self.idleEvictionDelay = idleEvictionDelay
         self.descriptor = descriptor
         self.locator = locator
         self.keepResident = keepResident
@@ -260,8 +263,8 @@ public actor MLXEngine: TranslationEngine {
     private func scheduleIdleEviction() {
         idleTask?.cancel()
         guard !keepResident, activeRequests == 0, model != nil else { return }
-        idleTask = Task { [weak self] in
-            try? await Task.sleep(for: Self.idleEvictionDelay)
+        idleTask = Task { [weak self, idleEvictionDelay] in
+            try? await Task.sleep(for: idleEvictionDelay)
             guard !Task.isCancelled else { return }
             await self?.evictIfIdle()
         }

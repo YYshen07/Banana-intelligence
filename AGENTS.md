@@ -1,0 +1,42 @@
+# Banana Intelligence
+
+macOS 27.3+ menu bar translator: local MLX model (Hy-MT2) + OpenAI-compatible cloud fallback, with Chrome / Safari extensions.
+Design decisions live in `docs/DECISIONS.md` (binding) and `docs/ARCHITECTURE.md`.
+
+## Build and test
+
+Requires XcodeGen and an Xcode that ships the macOS 27.3 SDK plus its Metal Toolchain
+(`xcodebuild -downloadComponent MetalToolchain`). `scripts/build.sh` picks the right Xcode.
+
+```bash
+scripts/build.sh build Debug          # xcodegen generate + xcodebuild
+scripts/build.sh test Debug           # BananaCore unit tests (Swift Testing)
+node --test WebExtension/tests/*.test.js   # extension unit tests (no dependencies)
+```
+
+Opt-in integration tests (environment is forwarded with the `TEST_RUNNER_` prefix):
+
+```bash
+TEST_RUNNER_BANANA_MLX_E2E=1 scripts/build.sh test Debug     # real Hy-MT2 from ~/.cache/huggingface/hub
+TEST_RUNNER_BANANA_NET_E2E=1 scripts/build.sh test Debug     # both download endpoints
+TEST_RUNNER_BANANA_OPENAI_KEY=... TEST_RUNNER_BANANA_OPENAI_BASE_URL=... TEST_RUNNER_BANANA_OPENAI_MODEL=... scripts/build.sh test Debug
+scripts/test-native-host.py <Banana.app>    # Chrome native messaging protocol against the real binary
+node scripts/e2e-chrome.mjs <Banana.app>    # headless Chrome: page translation + PDF reader
+```
+
+Notes:
+
+- Build products go to `~/Library/Developer/Xcode/DerivedData/Banana-build-<Xcode build>` on purpose: test runners
+  under `~/Documents` hang on a folder-access prompt. Tests must not read repo files at runtime for the same reason.
+- Signing uses "Apple Development" (Debug) / "Developer ID Application" (Release). On a locked keychain append
+  `CODE_SIGN_IDENTITY=-` for an ad-hoc build.
+- `swift test` does not work for MLX code (no Metal shader bundle); always go through `scripts/build.sh`.
+- Regenerate icons with `swift scripts/make-icons.swift`; package the Chrome zip with `scripts/package-extension.sh zip`.
+
+## Conventions
+
+- The Xcode project is generated: edit `project.yml`, never commit `Banana.xcodeproj`.
+- `BananaCore` stays free of MLX and AppKit UI so the sandboxed Safari appex can link it; MLX code goes in `BananaMLX`.
+- `WebExtension/` is plain JS with no bundler and no third-party code except the vendored `pdf/pdfjs/`.
+- Never commit secrets. The API key lives only in the Keychain (`com.yanyu.banana-intelligence` / `openai-api-key`).
+- Code, comments and commit messages in English; `type(scope): description` commits.

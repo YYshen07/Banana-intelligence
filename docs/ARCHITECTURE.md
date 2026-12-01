@@ -261,3 +261,24 @@ Chrome 的 native host **复用主程序二进制**（同一签名、同一 Keyc
 | **M5** | Safari 扩展 | 同 M4 |
 | **M6** | PDF 阅读页（pdf.js + 段落合并 + 并排译文） | arXiv PDF 双语可读 |
 | **M7** | 公证、dmg、README、开源发布 | 干净机器可安装使用 |
+
+## 13. v1 实现记录（与上文草案的差异）
+
+实现以 [DECISIONS.md](./DECISIONS.md) 为准；以下是落地时对本草案做的具体化或调整。
+
+| 主题 | 实现 |
+|---|---|
+| 构建 | deployment target 27.3 需要带 `MacOSX27.3.sdk` 的 Xcode（27.3 beta）。`scripts/build.sh` 自动选择；DerivedData 放在 `~/Library/Developer/Xcode/DerivedData/Banana-build-<Xcode build>`，不放仓库内（`~/Documents` 下的测试进程会卡在文稿目录授权弹窗）。 |
+| 包结构 | `Packages/BananaCore` 含两个 target：`BananaCore`（纯逻辑，无 MLX）与 `BananaMLX`（`MLXEngine`、运行时装配）。Safari appex 只链接 `BananaCore`。 |
+| 引擎协议 | `translate(_ request: TranslationRequest)`，请求携带源语言、目标语言与翻译风格；`translateBatch(_:source:target:style:)`。 |
+| 本地模型 | `MLXEngine` 用 `MLXLanguageModel`（`MLXFoundationModels`）管理加载 / `evict()`，推理走 `MLXLMCommon` 的 `ModelContainer.generate`；权重直接读 `~/.cache/huggingface/hub` 的 snapshot（兼容新版共享 blob 布局），下载用 `HubClient(host:)` 切换 `huggingface.co` / `hf-mirror.com`。Hy-MT2 使用官方单轮 prompt 模板与推荐采样参数，不加 system prompt。 |
+| 模型清单 | `ModelCatalog.builtIn`（内置 JSON，数据驱动）：仓库、大小、prompt 家族、采样参数、额外 EOS。v1 只有 `Hy-MT2-1.8B-4bit`。 |
+| 路由 | `RoutingPolicy`：本地与云端都可用时按字数阈值分流；只有一方可用时走该方；都不可用报错。批量（网页 / PDF）按该批总字数判断。留在本地的长文本按 800 字分块顺序翻译。常驻关闭时闲置 60 秒 `evict()`。 |
+| 源语言列表 | 草案中的列表是 Apple 端侧模型的语种；改为 Hy-MT2 支持的语种子集（去掉 sv / da / nb，加入 ru / th / ar）。 |
+| 翻译风格 | 设置页四档：通用 / 学术严谨 / 技术文档 / 口语自然；Hy-MT2 走官方 Style 模板，云端在固定 prompt 末尾追加一句风格约束。 |
+| 浮窗 | 不放源语言下拉（C16）；只有译文、流式进度与复制按钮。外观在设置页选择：默认系统 Liquid Glass，另有 Raycast 风格预设与自定义调色盘。 |
+| 网页快捷键 | 第三个快捷键只在浏览器内生效：内容脚本从原生侧取 `config`，监听对应 `KeyboardEvent.code`。不注册为系统全局热键（否则会吞掉按键且 Safari 无法从原生侧推送）。 |
+| 扩展 ↔ App | 主 App 启动一个仅监听 `127.0.0.1` 的桥（随机端口 + 随机 token，写入 App Group 容器的 `bridge.json`，权限 0600）。Safari appex（沙盒）把消息转发到这个桥（R3 的兜底方案）；App 未运行时尝试拉起。Chrome native host 优先转发到正在运行的 App（共用常驻模型），App 未运行时在本进程内直接翻译。 |
+| Chrome native host | Chrome 启动宿主时只传 `chrome-extension://<id>/`，不能带自定义参数；主程序检测到该参数（或 `--native-host`）即进入 stdio 模式。host 名为 `com.yanyu.banana_intelligence`（Chrome 不允许连字符）。 |
+| 消息协议 | 在 `translateBatch` 之外增加 `config`（返回网页快捷键）与 `ping`。 |
+| PDF | `pdf/viewer.html` 只在阅读页加载 `pdfjs-dist 5.4.530`（含 cmaps / 标准字体 / wasm 解码器，约 4.6 MB）；按内容流顺序合并段落，双栏论文保持阅读顺序。 |

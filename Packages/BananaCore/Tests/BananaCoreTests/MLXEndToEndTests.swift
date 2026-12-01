@@ -77,4 +77,20 @@ struct MLXEndToEndTests {
         let again = try await Self.engine.translateBatch(["Hello."], source: .english, target: .simplifiedChinese, style: .standard)
         #expect(containsCJK(again[0]))
     }
+
+    @Test func residentSwitchOffEvictsWhenIdleAndOnKeepsTheModelLoaded() async throws {
+        let engine = MLXEngine(keepResident: false, idleEvictionDelay: .milliseconds(400))
+        _ = try await engine.translateBatch(["Hello."], source: .english, target: .simplifiedChinese, style: .standard)
+        #expect(await engine.state == .ready)
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(await engine.state == .downloaded, "idle model should have been evicted")
+        #expect(engine.memoryInUse() < 300_000_000)
+
+        await engine.setKeepResident(true)
+        #expect(await engine.state == .ready, "resident mode preloads immediately")
+        try await Task.sleep(for: .milliseconds(1200))
+        #expect(await engine.state == .ready, "resident model stays loaded while idle")
+        #expect(engine.memoryInUse() > 500_000_000)
+        await engine.evict()
+    }
 }
