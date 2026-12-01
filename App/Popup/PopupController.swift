@@ -25,9 +25,12 @@ final class PopupController {
 
     // MARK: - Presenting
 
-    func present(request: TranslationRequest, engine: any TranslationEngine, near anchor: CGRect?) {
+    /// `recognized` is the OCR text of a screenshot, offered behind the card's top-right toggle.
+    func present(request: TranslationRequest, engine: any TranslationEngine, near anchor: CGRect?, recognized: String? = nil) {
         task?.cancel()
         model.translation = ""
+        model.recognized = recognized
+        model.showsRecognized = false
         model.copied = false
         model.waitingText = "翻译中…"
         model.phase = .waiting
@@ -52,6 +55,7 @@ final class PopupController {
     func showProgress(_ note: String, near anchor: CGRect?) {
         task?.cancel()
         model.translation = ""
+        model.recognized = nil
         model.copied = false
         model.waitingText = note
         model.phase = .waiting
@@ -61,6 +65,7 @@ final class PopupController {
     func showMessage(_ message: String, near anchor: CGRect?) {
         task?.cancel()
         model.translation = ""
+        model.recognized = nil
         model.phase = .message(message)
         show(near: anchor)
     }
@@ -77,15 +82,22 @@ final class PopupController {
     }
 
     func copyTranslation() {
-        guard !model.translation.isEmpty else { return }
+        let text = model.copyableText
+        guard !text.isEmpty else { return }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(model.translation, forType: .string)
+        NSPasteboard.general.setString(text, forType: .string)
         model.copied = true
         copyReset?.cancel()
         copyReset = Task { [model] in
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { model.copied = false }
         }
+    }
+
+    func toggleRecognized() {
+        guard model.recognized != nil else { return }
+        model.showsRecognized.toggle()
+        model.copied = false
     }
 
     // MARK: - Window
@@ -96,6 +108,7 @@ final class PopupController {
         panel.onCopy = { [weak self] in self?.copyTranslation() }
         let view = PopupView(
             model: model, onCopy: { [weak self] in self?.copyTranslation() },
+            onToggleRecognized: { [weak self] in self?.toggleRecognized() },
             onSettings: { [weak self] in
                 self?.dismiss()
                 self?.onOpenSettings?()

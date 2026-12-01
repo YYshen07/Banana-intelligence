@@ -158,17 +158,17 @@ final class AppModel {
                     popup.showMessage("截图中没有识别到文字", near: capture.anchor)
                     return
                 }
-                translate(text, near: capture.anchor)
+                translate(text, near: capture.anchor, recognized: text)
             } catch {
                 popup.showMessage(error.localizedDescription, near: nil)
             }
         }
     }
 
-    func translate(_ text: String, near anchor: CGRect?) {
+    func translate(_ text: String, near anchor: CGRect?, recognized: String? = nil) {
         do {
             let request = try planner.request(for: text, settings: settings)
-            popup.present(request: request, engine: runtime.router, near: anchor)
+            popup.present(request: request, engine: runtime.router, near: anchor, recognized: recognized)
         } catch {
             popup.showMessage(error.localizedDescription, near: anchor)
         }

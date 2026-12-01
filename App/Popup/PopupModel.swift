@@ -17,12 +17,21 @@ final class PopupModel {
     /// Shown next to the spinner while `phase` is `.waiting`.
     var waitingText = "翻译中…"
     var translation = ""
+    /// Text recognized in a screenshot; `nil` for selection translations, which have nothing to show.
+    var recognized: String?
+    /// The card shows the recognized text instead of the translation (top-right toggle).
+    var showsRecognized = false
     var style = PopupStyle()
     var copied = false
     /// Re-rolled every time the popup is shown, so gradient styles get a fresh texture each use.
     var textureSeed = UInt64.random(in: .min ... .max)
 
     var isBusy: Bool { phase == .waiting || phase == .streaming }
+
+    /// The recognized text when the toggle is on and there is some to show.
+    var visibleRecognized: String? { showsRecognized ? recognized : nil }
+    /// What the copy button and ⌘C put on the pasteboard: whichever text the card shows.
+    var copyableText: String { visibleRecognized ?? translation }
 }
 
 extension PopupStyle {

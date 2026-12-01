@@ -7,11 +7,13 @@
     ///
     ///   BANANA_DEMO_TEXT="..."     translate this text and show the popup at the pointer
     ///   BANANA_DEBUG_REPORT=<dir>  after the demo finishes, write report.json + popup.png + settings.png there
+    ///   BANANA_DEMO_RECOGNIZED=1   treat the demo text as a screenshot's OCR result and switch to the original-text view
     enum DebugHooks {
         static func run(model: AppModel) async {
             let environment = ProcessInfo.processInfo.environment
             guard let text = environment["BANANA_DEMO_TEXT"] else { return }
-            model.translate(text, near: nil)
+            let asScreenshot = environment["BANANA_DEMO_RECOGNIZED"] != nil
+            model.translate(text, near: nil, recognized: asScreenshot ? text : nil)
             guard let directory = environment["BANANA_DEBUG_REPORT"].map(URL.init(fileURLWithPath:)) else { return }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 
@@ -22,11 +24,16 @@
                 try? await Task.sleep(for: .milliseconds(30))
             }
             try? await Task.sleep(for: .milliseconds(400))
+            if asScreenshot {
+                model.popup.toggleRecognized()
+                try? await Task.sleep(for: .milliseconds(400))
+            }
 
             let panel = model.popup.debugPanel
             var report: [String: Any] = [
                 "phase": String(describing: model.popup.model.phase),
                 "translation": model.popup.model.translation,
+                "showsRecognized": model.popup.model.showsRecognized,
                 "panelVisible": panel?.isVisible ?? false,
                 "panelIsKey": panel?.isKeyWindow ?? false,
                 "panelFrame": panel.map { NSStringFromRect($0.frame) } ?? "",
