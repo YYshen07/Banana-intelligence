@@ -26,6 +26,9 @@ struct BananaApp: App {
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
+        // Menu bar app: the settings window only opens on request.
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
     }
 }
 

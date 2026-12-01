@@ -13,6 +13,7 @@ final class PopupController {
     var panelForDebugging: NSPanel? { panel }
     private var task: Task<Void, Never>?
     private var clickMonitor: Any?
+    private var escapeMonitor: Any?
     private var copyReset: Task<Void, Never>?
     /// Top-left corner of the visible card in screen coordinates; the card grows downward from here.
     private var topLeft = CGPoint.zero
@@ -53,7 +54,9 @@ final class PopupController {
         task?.cancel()
         task = nil
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+        if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
         clickMonitor = nil
+        escapeMonitor = nil
         guard let panel, panel.isVisible else { return }
         panel.orderOut(nil)
     }
@@ -94,6 +97,13 @@ final class PopupController {
         panel.makeKeyAndOrderFront(nil)
         if clickMonitor == nil {
             clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+                MainActor.assumeIsolated { self?.dismiss() }
+            }
+        }
+        // Backup for Esc when another app keeps keyboard focus (needs the Accessibility grant we already ask for).
+        if escapeMonitor == nil {
+            escapeMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard event.keyCode == 53 else { return }
                 MainActor.assumeIsolated { self?.dismiss() }
             }
         }

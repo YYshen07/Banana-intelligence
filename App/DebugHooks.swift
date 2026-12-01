@@ -42,6 +42,7 @@
                 "cloudBaseURL": model.settings.openAIBaseURL,
                 "cloudModel": model.settings.openAIModel,
                 "appearancePreset": model.settings.appearance.presetID,
+                "windowsOpenAtLaunch": NSApp.windows.filter { $0.isVisible && !($0 is NSPanel) && $0.styleMask.contains(.titled) }.map(\.title),
             ]
             if let view = panel?.contentView { snapshot(view, to: directory.appendingPathComponent("popup.png")) }
 
