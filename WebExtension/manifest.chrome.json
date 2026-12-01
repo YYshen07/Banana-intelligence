@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Banana Intelligence",
   "description": "网页双语对照翻译，由本机 Banana Intelligence App 提供翻译引擎。",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAt4QbJSnByK8aJfbnXWrYhh0G6xOXFkGggvMGKPivyDVKBaSfKHf1tRIv49C664U+TSGlOc7VAZl1PD1q55SV4wCu5F3evk4EMIZ1+1tzDwEcnCKuPOr604NvOur71mPQlcEYSUFXDZKfgZLZpzkjCDrwMldApXPhiwUopIIj29SqCl7RWQQ+hIVwxFDQNeJ7Ywks417kHOYhHS96jqqqM8ydmAOZ8HpJWy4R58U8BjOiV81zDgpNE+Njf+aKJq3l5GI3kU18K6mxmZQpB/P5XcIlRGCgGX9bllOsImKVsKeHkX/QxvRPJrRg/tgVGwlE9WE0yWsRmuiFiXJKpRkIewIDAQAB",
   "minimum_chrome_version": "120",
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },

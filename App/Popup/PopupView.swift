@@ -48,7 +48,7 @@ struct PopupView: View {
         case .waiting:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("翻译中…").foregroundStyle(.secondary)
+                Text(model.waitingText).foregroundStyle(.secondary)
             }
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle")

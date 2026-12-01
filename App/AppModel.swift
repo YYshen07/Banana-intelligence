@@ -78,6 +78,7 @@ final class AppModel {
                 await DebugHooks.run(model: self)
             #endif
         }
+        Task { await OCRWarmUp.shared.run() }
         // Keychain reads can block on a user prompt; keep them off the main thread.
         Task.detached {
             let key = KeychainStore.apiKey.read() ?? ""
@@ -144,11 +145,15 @@ final class AppModel {
     }
 
     func translateScreenshot() {
+        // The user needs a moment to drag the region: load the OCR models meanwhile.
+        Task { await OCRWarmUp.shared.run() }
         Task {
             do {
                 guard let capture = try await ScreenCapture.captureInteractively() else { return }
-                let text = try await TextRecognizer().recognize(imageAt: capture.file)
+                popup.showProgress("正在识别文字…", near: capture.anchor)
+                let text = try await TextRecognizer(source: settings.sourceLanguage).recognize(imageAt: capture.file)
                 try? FileManager.default.removeItem(at: capture.file)
+                guard popup.isVisible else { return }  // dismissed while recognizing
                 guard !text.isEmpty else {
                     popup.showMessage("截图中没有识别到文字", near: capture.anchor)
                     return

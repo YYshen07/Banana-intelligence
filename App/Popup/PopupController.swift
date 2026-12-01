@@ -13,6 +13,7 @@ final class PopupController {
     var onOpenSettings: (() -> Void)?
 
     private var panel: PopupPanel?
+    var isVisible: Bool { panel?.isVisible ?? false }
     var panelForDebugging: NSPanel? { panel }
     private var task: Task<Void, Never>?
     private var clickMonitor: Any?
@@ -28,6 +29,7 @@ final class PopupController {
         task?.cancel()
         model.translation = ""
         model.copied = false
+        model.waitingText = "翻译中…"
         model.phase = .waiting
         show(near: anchor)
         task = Task { [model] in
@@ -44,6 +46,16 @@ final class PopupController {
                 if !Task.isCancelled { model.phase = .failed(error.localizedDescription) }
             }
         }
+    }
+
+    /// Spinner with a note, for work that happens before the translation starts (OCR).
+    func showProgress(_ note: String, near anchor: CGRect?) {
+        task?.cancel()
+        model.translation = ""
+        model.copied = false
+        model.waitingText = note
+        model.phase = .waiting
+        show(near: anchor)
     }
 
     func showMessage(_ message: String, near anchor: CGRect?) {

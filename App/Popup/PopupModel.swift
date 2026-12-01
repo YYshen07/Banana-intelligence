@@ -14,6 +14,8 @@ final class PopupModel {
     }
 
     var phase: Phase = .waiting
+    /// Shown next to the spinner while `phase` is `.waiting`.
+    var waitingText = "翻译中…"
     var translation = ""
     var style = PopupStyle()
     var copied = false
@@ -65,5 +67,7 @@ extension View {
             style.tintLayer(seed: seed).clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
         }
         .glassEffect(style.glass, in: .rect(cornerRadius: cornerRadius))
+        // The glass casts its own soft shadow, which showed as a faint box around the card: keep only the card.
+        .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
     }
 }

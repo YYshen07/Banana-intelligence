@@ -98,6 +98,29 @@ import Testing
         #expect(text == "Liquid Glass is a translucent material that reflects and refracts its surroundings while dynamically transforming to bring focus to content.")
     }
 
+    @Test func warmUpSampleIsReadable() async throws {
+        let image = try #require(OCRWarmUp.sampleImage())
+        #expect(try await TextRecognizer().lines(in: image).count == 4)
+    }
+
+    @Test func languageListsPutTheChosenSourceFirstAndKeepArabicOptIn() {
+        #expect(TextRecognizer.languages(first: .japanese).prefix(2) == ["ja-JP", "zh-Hans"])
+        #expect(TextRecognizer.languages(first: .german).prefix(2) == ["de-DE", "en-US"])
+        #expect(TextRecognizer.languages(first: .arabic) == ["ar-SA", "en-US"])
+        #expect(!(TextRecognizer.cjkFirst + TextRecognizer.latinFirst).contains("ar-SA"))
+        #expect(Set(TextRecognizer.visionCodes.keys) == Set(Language.allCases))
+    }
+
+    @Test func dominantScriptDecidesTheSecondPass() {
+        #expect(TextRecognizer.script(of: "The quick brown fox jumps over the lazy dog.") == .other)
+        #expect(TextRecognizer.script(of: "使用 MLX 框架在本地运行模型，速度很快。") == .han)
+        #expect(TextRecognizer.script(of: "今日はとても良い天気ですね。散歩に行きましょう。") == .kana)
+        #expect(TextRecognizer.script(of: "오늘 날씨가 정말 좋네요.") == .hangul)
+        #expect(TextRecognizer.script(of: "A long English paragraph that mentions 中文 once.") == .other)
+        #expect(TextRecognizer.script(of: "42 → 3.14 %") == .han)
+        #expect(TextRecognizer.script(of: "") == .han)
+    }
+
     @Test func recognizesChinese() async throws {
         let image = try render(["今天天气真好，我们一起去公园散步吧。"], fontName: "PingFang SC")
         let text = try await TextRecognizer().recognize(image)
