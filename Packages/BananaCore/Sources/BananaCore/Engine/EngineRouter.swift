@@ -79,3 +79,31 @@ public struct EngineRouter: TranslationEngine {
     static let unavailableError = TranslationError.engineUnavailable(
         "本地模型尚未下载，且未配置云端 API。请在设置中下载模型或填写 OpenAI 兼容 API。")
 }
+
+/// Web pages always use the cloud API (C22): many paragraphs at once is too slow for the local model.
+public struct CloudOnlyEngine: TranslationEngine {
+    private let cloud: any TranslationEngine
+
+    public init(cloud: any TranslationEngine) {
+        self.cloud = cloud
+    }
+
+    public var isAvailable: Bool { get async { await cloud.isAvailable } }
+
+    public func translate(_ request: TranslationRequest) -> AsyncThrowingStream<String, Error> {
+        .task { continuation in
+            guard await cloud.isAvailable else { throw Self.unavailableError }
+            for try await delta in cloud.translate(request) { continuation.yield(delta) }
+        }
+    }
+
+    public func translateBatch(
+        _ texts: [String], source: Language?, target: Language, style: TranslationStyle
+    ) async throws -> [String] {
+        guard await cloud.isAvailable else { throw Self.unavailableError }
+        return try await cloud.translateBatch(texts, source: source, target: target, style: style)
+    }
+
+    static let unavailableError = TranslationError.engineUnavailable(
+        "网页翻译使用云端 API。请在 Banana Intelligence 设置中填写 OpenAI 兼容 API 的地址、Key 和模型。")
+}

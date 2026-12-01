@@ -9,6 +9,9 @@ final class PopupController {
         didSet { model.style = appearance.style }
     }
 
+    /// Opens the settings window; set by the app once SwiftUI hands out its window action.
+    var onOpenSettings: (() -> Void)?
+
     private var panel: PopupPanel?
     var panelForDebugging: NSPanel? { panel }
     private var task: Task<Void, Never>?
@@ -81,6 +84,10 @@ final class PopupController {
         panel.onCopy = { [weak self] in self?.copyTranslation() }
         let view = PopupView(
             model: model, onCopy: { [weak self] in self?.copyTranslation() },
+            onSettings: { [weak self] in
+                self?.dismiss()
+                self?.onOpenSettings?()
+            },
             onHeightChange: { [weak self] in self?.layout(contentHeight: $0) })
         let hosting = NSHostingView(rootView: view)
         hosting.sizingOptions = []

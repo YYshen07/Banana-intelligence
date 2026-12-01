@@ -19,7 +19,7 @@ struct BananaApp: App {
         MenuBarExtra {
             MenuContent(model: model)
         } label: {
-            Image("MenuBarIcon")
+            MenuBarLabel(model: model)
         }
         Window("\(BananaInfo.appName) 设置", id: "settings") {
             SettingsView(model: model)
@@ -39,6 +39,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         AppModel.shared.bridge.stop()
+    }
+}
+
+/// The label is the only view alive from launch, so it hands the settings window action to the popup.
+struct MenuBarLabel: View {
+    let model: AppModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image("MenuBarIcon")
+            .onAppear {
+                model.popup.onOpenSettings = {
+                    openWindow(id: "settings")
+                    NSApp.activate()
+                }
+            }
     }
 }
 

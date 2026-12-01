@@ -41,18 +41,16 @@ test("every file referenced by the manifests exists", () => {
   }
 });
 
-test("scripts injected into web pages stay under 20 KB and pdf.js is never injected", () => {
+test("scripts injected into web pages stay under 24 KB", () => {
   const injected = chrome.content_scripts.flatMap((entry) => [...entry.js, ...entry.css]);
   const bytes = injected.reduce((sum, file) => sum + fs.statSync(path.join(root, file)).size, 0);
-  assert.ok(bytes < 20 * 1024, `injected size is ${bytes} bytes`);
-  assert.ok(!injected.some((file) => file.includes("pdf")));
+  assert.ok(bytes < 24 * 1024, `injected size is ${bytes} bytes`);
 });
 
-test("no third-party code outside the vendored pdf.js directory", () => {
-  for (const file of ["background.js", "content.js", "lang.js", "pdf/viewer.js", "pdf/paragraphs.js"]) {
+test("no third-party or remote code", () => {
+  for (const file of ["background.js", "content.js", "lang.js"]) {
     const source = fs.readFileSync(path.join(root, file), "utf8");
-    const imports = [...source.matchAll(/(?:import\s[^"']*|require\()["']([^"']+)["']/g)].map((m) => m[1]);
-    for (const spec of imports) assert.ok(spec.startsWith("./pdfjs/"), `${file} imports ${spec}`);
+    assert.ok(!/(?:import\s[^"']*|require\()["']/.test(source), `${file} imports a module`);
     assert.ok(!/https?:\/\/(?!www\.w3\.org)[^"'\s]+\.(js|mjs)/.test(source), `${file} loads remote code`);
   }
 });

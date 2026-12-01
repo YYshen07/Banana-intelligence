@@ -53,35 +53,20 @@ function sendNative(message) {
   });
 }
 
-const isPdfUrl = (url) => /^(https?|file):/i.test(url || "") && /\.pdf($|[?#])/i.test(url);
-const viewerUrl = (src) => api.runtime.getURL("pdf/viewer.html") + "?src=" + encodeURIComponent(src);
-const isViewer = (url) => (url || "").startsWith(api.runtime.getURL("pdf/viewer.html"));
-
 async function toggleTab(tab) {
   if (!tab?.id) return;
-  if (isViewer(tab.url)) {
-    api.runtime.sendMessage({ type: "viewer-toggle", tabId: tab.id }).catch(() => {});
-    return;
-  }
-  if (isPdfUrl(tab.url)) {
-    api.tabs.update(tab.id, { url: viewerUrl(tab.url) });
-    return;
-  }
-  let reply;
   try {
-    reply = await api.tabs.sendMessage(tab.id, { type: "toggle" });
+    await api.tabs.sendMessage(tab.id, { type: "toggle" });
   } catch {
     // Tab was open before the extension loaded: inject on demand, then retry.
     try {
       await api.scripting.insertCSS({ target: { tabId: tab.id }, files: ["inject.css"] });
       await api.scripting.executeScript({ target: { tabId: tab.id }, files: ["lang.js", "content.js"] });
-      reply = await api.tabs.sendMessage(tab.id, { type: "toggle" });
+      await api.tabs.sendMessage(tab.id, { type: "toggle" });
     } catch {
       return; // Restricted page (browser UI, extension gallery…).
     }
   }
-  // PDFs served without a .pdf suffix: the content script detects them by content type.
-  if (reply?.pdf && tab.url) api.tabs.update(tab.id, { url: viewerUrl(tab.url) });
 }
 
 api.action.onClicked.addListener(toggleTab);
@@ -96,15 +81,8 @@ api.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === "banana-toggle") toggleTab(tab);
 });
 
-api.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  switch (message?.type) {
-    case "translateBatch":
-      sendNative({ type: "translateBatch", texts: message.texts, target: message.target }).then(sendResponse);
-      return true;
-    case "openPdf":
-      if (sender.tab?.id && sender.tab.url) api.tabs.update(sender.tab.id, { url: viewerUrl(sender.tab.url) });
-      return false;
-    default:
-      return false;
-  }
+api.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== "translateBatch") return false;
+  sendNative({ type: "translateBatch", texts: message.texts, target: message.target }).then(sendResponse);
+  return true;
 });

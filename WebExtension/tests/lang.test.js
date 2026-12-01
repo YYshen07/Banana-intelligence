@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 require("../lang.js");
-const { isChinese, targetFor, shouldTranslate, normalize, pack } = globalThis.BananaLang;
+const { isChinese, targetFor, shouldTranslate, isProse, normalize, pack } = globalThis.BananaLang;
 
 test("target rule mirrors the app: Chinese -> English, everything else -> Simplified Chinese", () => {
   assert.equal(targetFor("今天天气真好，我们去公园散步。"), "en");
@@ -45,4 +45,39 @@ test("pack respects the character budget and item cap, keeps order, never drops"
   assert.deepEqual(batches.flat(), items);
   assert.deepEqual(pack(["1", "2", "3", "4", "5"], 2000, 2, (s) => s.length).map((b) => b.length), [2, 2, 1]);
   assert.deepEqual(pack([], 2000, 40, (s) => s.length), []);
+});
+
+test("UI fragments are not prose: labels, identifiers, e-mail addresses, dates, badges", () => {
+  for (const text of ["Owner", "Owner email", "Last used", "Default project", "New", "API Keys", "sk-...66cA",
+    "user-jYcXetBN7i4LX79mxe2UIo6D", "proj_NGXArzEFiwgLmPNSsulsPABk", "someone@example.com", "2026-11-05 03:32:57 (UTC)", "Never"]) {
+    assert.equal(isProse(text), false, text);
+  }
+  assert.equal(isProse("设置"), false);
+  assert.equal(isProse("所有者"), false);
+  for (const text of ["sk-...66cA", "someone@example.com", "v1.2.3", "42 items"]) {
+    assert.equal(isProse(text, "text"), false, text);
+    assert.equal(isProse(text, "heading"), false, text);
+  }
+});
+
+test("sentences are prose at every level", () => {
+  assert.equal(isProse("No key-level restrictions configured."), true);
+  assert.equal(isProse("Access is also limited by the owner's permissions and organization/project restrictions."), true);
+  assert.equal(isProse("今天天气真好，我们去公园散步。"), true);
+});
+
+test("paragraph-like tags and headings accept shorter text", () => {
+  assert.equal(isProse("Install Xcode", "text"), true);
+  assert.equal(isProse("Install", "text"), false);
+  assert.equal(isProse("下载模型", "text"), true);
+  assert.equal(isProse("API keys", "heading"), true);
+  assert.equal(isProse("Permissions", "heading"), true);
+  assert.equal(isProse("模型", "heading"), true);
+  assert.equal(isProse("New", "heading"), false);
+});
+
+test("navigation and sidebars only get full sentences", () => {
+  assert.equal(isProse("Text and symbol modifiers", "chrome"), false);
+  assert.equal(isProse("Implementing a custom view", "chrome"), false);
+  assert.equal(isProse("We never sell your information and you can unsubscribe at any time.", "chrome"), true);
 });

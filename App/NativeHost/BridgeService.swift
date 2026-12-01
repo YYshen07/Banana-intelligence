@@ -14,7 +14,7 @@ final class BridgeService {
 
     func start(runtime: BananaRuntime) {
         let store = runtime.store
-        let handler = BridgeHandler(engine: runtime.router) { store.settings }
+        let handler = BridgeHandler(engine: runtime.webEngine) { store.settings }
         let server = BridgeServer { await handler.handle(data: $0) }
         self.server = server
         Task {

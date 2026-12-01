@@ -1,4 +1,4 @@
-// Shared text heuristics for the content script and the PDF viewer. No dependencies.
+// Shared text heuristics for the content script. No dependencies.
 (() => {
   const HAN = /[\u3400-\u4dbf\u4e00-\u9fff]/g;
   const KANA = /[\u3040-\u30ff]/g;
@@ -29,6 +29,22 @@
     return target === "en" ? isChinese(text) : !isChinese(text);
   }
 
+  // Prose, not UI chrome: skips labels, badges, identifiers, e-mail addresses, dates and other short fragments.
+  // level: "heading" (one real word is enough), "text" (paragraph-like tags), "strict" (anything else: links, cells, bare divs),
+  // "chrome" (navigation, sidebars, footers: full sentences only).
+  const MIN_WORDS = { heading: 1, text: 2, strict: 4, chrome: 8 };
+  const MIN_CJK = { heading: 2, text: 4, strict: 6, chrome: 12 };
+  function isProse(text, level = "strict") {
+    const s = stats(text);
+    const dense = text.replace(/\s/g, "").length;
+    if (!dense || s.letters * 2 < dense) return false;
+    const cjk = s.han + s.kana + s.hangul;
+    if (cjk * 2 >= s.letters) return cjk >= MIN_CJK[level];
+    const words = text.split(" ").filter((token) => /^[("“]?[\p{L}'’-]{2,}[.,:;!?)"”]*$/u.test(token));
+    if (level === "heading" && words.length === 1) return s.letters >= 4 && words[0].length === text.length;
+    return words.length >= MIN_WORDS[level];
+  }
+
   const normalize = (text) => text.replace(/\s+/g, " ").trim();
 
   // Greedy packing: batches of at most `budget` characters / `maxItems` segments.
@@ -50,5 +66,5 @@
     return batches;
   }
 
-  globalThis.BananaLang = { stats, isChinese, targetFor, shouldTranslate, normalize, pack };
+  globalThis.BananaLang = { stats, isChinese, targetFor, shouldTranslate, isProse, normalize, pack };
 })();

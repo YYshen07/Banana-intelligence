@@ -21,7 +21,8 @@ TEST_RUNNER_BANANA_MLX_E2E=1 scripts/build.sh test Debug     # real Hy-MT2 from 
 TEST_RUNNER_BANANA_NET_E2E=1 scripts/build.sh test Debug     # both download endpoints
 TEST_RUNNER_BANANA_OPENAI_KEY=... TEST_RUNNER_BANANA_OPENAI_BASE_URL=... TEST_RUNNER_BANANA_OPENAI_MODEL=... scripts/build.sh test Debug
 scripts/test-native-host.py <Banana.app>    # Chrome native messaging protocol against the real binary
-node scripts/e2e-chrome.mjs <Banana.app>    # headless Chrome: page translation + PDF reader
+node scripts/e2e-chrome.mjs <Banana.app>    # headless Chrome: page translation (needs the cloud API configured)
+BANANA_E2E_URL=https://… node scripts/e2e-chrome.mjs <Banana.app>   # survey: list what gets translated on a real page
 ```
 
 Notes:
@@ -37,6 +38,7 @@ Notes:
 
 - The Xcode project is generated: edit `project.yml`, never commit `Banana.xcodeproj`.
 - `BananaCore` stays free of MLX and AppKit UI so the sandboxed Safari appex can link it; MLX code goes in `BananaMLX`.
-- `WebExtension/` is plain JS with no bundler and no third-party code except the vendored `pdf/pdfjs/`.
+- `WebExtension/` is plain JS with no bundler and no third-party code.
+- Web page batches always use the cloud API (`CloudOnlyEngine`); only the popup routes between local and cloud.
 - Never commit secrets. The API key lives only in the Keychain (`com.yanyu.banana-intelligence` / `openai-api-key`).
 - Code, comments and commit messages in English; `type(scope): description` commits.

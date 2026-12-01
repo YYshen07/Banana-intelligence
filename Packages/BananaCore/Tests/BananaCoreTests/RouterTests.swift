@@ -101,6 +101,17 @@ final class MockEngine: TranslationEngine, @unchecked Sendable {
         }
     }
 
+    @Test func webEngineNeverTouchesTheLocalModel() async throws {
+        let cloud = MockEngine(name: "cloud")
+        let web = CloudOnlyEngine(cloud: cloud)
+        #expect(try await web.translateBatch(["hi"], source: nil, target: .english, style: .standard) == ["[cloud]hi"])
+        #expect(try await collect(web.translate(.init(text: "hi", target: .english))) == "[cloud]HI")
+        cloud.available = false
+        await #expect(throws: TranslationError.self) {
+            _ = try await web.translateBatch(["hi"], source: nil, target: .english, style: .standard)
+        }
+    }
+
     @Test func batchRoutesOnTotalCharacters() async throws {
         let local = MockEngine(name: "local"), cloud = MockEngine(name: "cloud")
         let router = EngineRouter(local: local, cloud: cloud) { 10 }

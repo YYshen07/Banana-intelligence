@@ -32,40 +32,12 @@ const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>
 <p id="zh">这一段已经是中文，不需要再翻译。</p>
 <ul><li id="li1">Fast on-device translation with a small local model.</li></ul>
 <p id="num">42</p>
+<nav><ul><li id="nav1"><a href="#a">API Keys</a></li></ul></nav>
+<div id="mixed">Text placed directly inside a container is a paragraph too.<div id="inner">Short label</div></div>
+<table><tr><td id="label">Owner email</td><td id="ident">user-jYcXetBN7i4LX79mxe2UIo6D</td></tr></table>
 <div style="height:6000px"></div>
 <p id="far">This paragraph is far below the fold and should be translated lazily.</p>
 </body></html>`;
-
-// A tiny valid one-page PDF with real text (Helvetica, WinAnsi).
-function makePDF(lines) {
-  const content =
-    "BT /F1 12 Tf 72 720 Td 14 TL\n" + lines.map((line) => `(${line.replace(/[()\\]/g, "\\$&")}) Tj T*`).join("\n") + "\nET";
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-  ];
-  let pdf = "%PDF-1.4\n";
-  const offsets = [];
-  objects.forEach((body, index) => {
-    offsets.push(pdf.length);
-    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
-  });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (const offset of offsets) pdf += String(offset).padStart(10, "0") + " 00000 n \n";
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return Buffer.from(pdf, "latin1");
-}
-const PDF = makePDF([
-  "Machine translation with small local models",
-  "",
-  "Large language models can translate between many languages. This short",
-  "document checks that the bilingual reader extracts text from the page,",
-  "merges wrapped lines into paragraphs and shows the translation next to it.",
-]);
 
 // ---- Chrome over the DevTools pipe --------------------------------------------
 
@@ -143,13 +115,8 @@ fs.writeFileSync(
 );
 
 const server = http.createServer((request, response) => {
-  if (request.url.startsWith("/paper")) {
-    response.writeHead(200, { "Content-Type": "application/pdf" });
-    response.end(PDF);
-  } else {
-    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    response.end(PAGE);
-  }
+  response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+  response.end(PAGE);
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
@@ -169,6 +136,30 @@ try {
   const loaded = await chrome.send("Extensions.loadUnpacked", { path: extensionDir });
   assert(loaded.id === EXTENSION_ID, `extension ID is the fixed one (${loaded.id})`);
 
+  // Survey mode: BANANA_E2E_URL=<page> prints what gets translated on a real page instead of running the checks.
+  if (process.env.BANANA_E2E_URL) {
+    const { targetId } = await chrome.send("Target.createTarget", { url: process.env.BANANA_E2E_URL });
+    const tab = await chrome.attach(targetId);
+    await chrome.waitFor(tab, "document.readyState === 'complete'", "page load");
+    await sleep(2500);
+    const sw = await chrome.serviceWorker();
+    await chrome.waitFor(sw, "typeof chrome !== 'undefined' && typeof toggleTab === 'function'", "service worker ready");
+    await chrome.evaluate(sw, "chrome.tabs.query({}).then((tabs) => toggleTab(tabs.find((t) => t.url?.startsWith('http'))))");
+    await sleep(Number(process.env.BANANA_E2E_WAIT || 12000));
+    const rows = await chrome.evaluate(tab, `[...document.querySelectorAll('.banana-tr')].map((slot) => {
+      const host = slot.parentElement;
+      const source = [...host.childNodes].filter((n) => n !== slot).map((n) => n.textContent).join('').replace(/\\s+/g, ' ').trim();
+      return (slot.classList.contains('banana-loading') ? '…' : '✓') + ' <' + host.tagName.toLowerCase() + '> ' + source.slice(0, 70) + '  =>  ' + slot.textContent.slice(0, 40);
+    })`);
+    console.log(rows.join("\n"));
+    console.log(`\n${rows.length} paragraphs on ${process.env.BANANA_E2E_URL}`);
+    if (process.env.BANANA_E2E_SHOT) {
+      const shot = await chrome.send("Page.captureScreenshot", { format: "png" }, tab);
+      fs.writeFileSync(process.env.BANANA_E2E_SHOT, Buffer.from(shot.data, "base64"));
+    }
+    throw "survey done";
+  }
+
   console.log("Web page: bilingual translation");
   const { targetId } = await chrome.send("Target.createTarget", { url: `${origin}/article.html` });
   const page = await chrome.attach(targetId);
@@ -185,7 +176,7 @@ try {
   const state = await chrome.evaluate(page, `(() => {
     const tr = (id) => document.querySelector('#' + id + ' > .banana-tr');
     const text = (id) => tr(id) ? tr(id).textContent : null;
-    return { title: text('title'), p1: text('p1'), p2: text('p2'), li1: text('li1'), code: text('code'), zh: text('zh'), num: text('num'), far: text('far'),
+    return { title: text('title'), p1: text('p1'), p2: text('p2'), li1: text('li1'), code: text('code'), zh: text('zh'), num: text('num'), nav1: text('nav1'), mixed: text('mixed'), inner: text('inner'), label: text('label'), ident: text('ident'), far: text('far'),
       p1Error: tr('p1').classList.contains('banana-error'), original: document.querySelector('#p2 a').textContent,
       lang: tr('p1').lang, position: tr('p1').parentElement.id };
   })()`);
@@ -197,6 +188,8 @@ try {
   assert(state.code === null, "code blocks are skipped");
   assert(state.zh === null, "paragraphs already in the target language are skipped");
   assert(state.num === null, "too-short text is skipped");
+  assert(state.label === null && state.ident === null && state.nav1 === null && state.inner === null, "UI labels, identifiers and navigation links are skipped");
+  assert(hasCJK(state.mixed), "text mixed with child blocks in one container is translated");
   assert(state.far === null, "paragraphs far below the viewport are not translated yet (lazy)");
 
   await chrome.evaluate(page, "document.getElementById('far').scrollIntoView()");
@@ -226,28 +219,6 @@ try {
   await chrome.waitFor(page, "document.querySelectorAll('.banana-tr').length === 0", "restore after second click");
   assert(await chrome.evaluate(page, "!document.querySelector('.banana-fab').classList.contains('banana-on')"), "second click restores the page");
 
-  console.log("PDF: bilingual reader");
-  await chrome.send("Page.enable", {}, page);
-  const pdfTab = await chrome.send("Target.createTarget", { url: "about:blank" });
-  const pdfPage = await chrome.attach(pdfTab.targetId);
-  await chrome.evaluate(worker, `chrome.tabs.query({ url: "about:blank" }).then(() => chrome.tabs.query({})).then((tabs) => toggleTab({ id: tabs[tabs.length - 1].id, url: "${origin}/paper.pdf" }))`);
-  await chrome.waitFor(pdfPage, "location.href.startsWith('chrome-extension://') && location.pathname === '/pdf/viewer.html'", "PDF tab redirected to the extension reader");
-  await chrome.waitFor(pdfPage, "document.querySelectorAll('.translation p').length > 0 && !document.querySelector('.translation p.loading')", "PDF paragraphs translated", 90000);
-  const pdfState = await chrome.evaluate(pdfPage, `(() => ({
-    pages: document.querySelectorAll('section.page').length,
-    canvasWidth: document.querySelector('.sheet canvas').width,
-    paragraphs: [...document.querySelectorAll('.translation p')].map((p) => ({ text: p.textContent, cls: p.className })),
-    scripts: [...document.scripts].map((s) => s.src.replace(location.origin, '')),
-  }))()`);
-  console.log("   ", JSON.stringify(pdfState));
-  assert(pdfState.pages === 1 && pdfState.canvasWidth > 300, "pdf.js rendered the page on the left");
-  assert(pdfState.paragraphs.length === 2, "text layer merged into paragraphs (title + body), not one per line");
-  assert(pdfState.paragraphs.every((p) => p.cls === "" && hasCJK(p.text)), "each paragraph has its translation in the side column");
-  const pageScripts = await chrome.evaluate(page, "performance.getEntriesByType('resource').some((e) => e.name.includes('pdf'))");
-  assert(pageScripts === false, "pdf.js is not loaded on ordinary web pages");
-
-  await chrome.evaluate(pdfPage, "document.getElementById('toggle').click()");
-  assert(await chrome.evaluate(pdfPage, "document.body.classList.contains('hide-translation')"), "reader can hide the translation column");
   console.log("\nChrome extension E2E OK");
 } catch (error) {
   failed = true;

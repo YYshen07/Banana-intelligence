@@ -28,7 +28,7 @@ public actor BridgeRelay {
     public static func standaloneHandler() -> BridgeHandler {
         let runtime = BananaRuntime(apiKey: SecretBox(KeychainStore.apiKey.read() ?? ""))
         let store = runtime.store
-        return BridgeHandler(engine: runtime.router) {
+        return BridgeHandler(engine: runtime.webEngine) {
             store.reload()
             return store.settings
         }

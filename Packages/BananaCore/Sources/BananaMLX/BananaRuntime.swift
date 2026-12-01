@@ -8,6 +8,8 @@ public struct BananaRuntime: Sendable {
     public let local: MLXEngine
     public let cloud: OpenAIEngine
     public let router: EngineRouter
+    /// Engine for web page batches: cloud only.
+    public var webEngine: CloudOnlyEngine { CloudOnlyEngine(cloud: cloud) }
 
     public init(store: SettingsStore = SettingsStore(), apiKey: SecretBox = SecretBox()) {
         let settings = store.settings

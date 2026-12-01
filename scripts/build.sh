@@ -29,3 +29,10 @@ rm -rf "$DERIVED_DATA/Build/Products/$CONFIG/BananaSafariExtension.appex" "$DERI
 xcodebuild -project Banana.xcodeproj -scheme Banana -configuration "$CONFIG" \
   -derivedDataPath "$DERIVED_DATA" -destination 'platform=macOS,arch=arm64' \
   -skipMacroValidation -skipPackagePluginValidation "$ACTION" "${@:3}"
+
+# Build products would each show up as one more "Banana Intelligence" in Safari's extension list: unregister them.
+PRODUCT="$DERIVED_DATA/Build/Products/$CONFIG/Banana.app"
+if [[ -d "$PRODUCT" ]]; then
+  pluginkit -r "$PRODUCT/Contents/PlugIns/BananaSafariExtension.appex" 2>/dev/null || true
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$PRODUCT" 2>/dev/null || true
+fi

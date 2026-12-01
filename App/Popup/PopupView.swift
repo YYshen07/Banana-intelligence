@@ -1,7 +1,7 @@
 import BananaCore
 import SwiftUI
 
-/// The translation popup: Liquid Glass card with streamed text and a copy button. Nothing else (C16).
+/// The translation popup: Liquid Glass card with streamed text, a settings button and a copy button. Nothing else (C16).
 struct PopupView: View {
     static let width: CGFloat = 400
     static let maxTextHeight: CGFloat = 380
@@ -11,6 +11,7 @@ struct PopupView: View {
 
     let model: PopupModel
     let onCopy: () -> Void
+    var onSettings: () -> Void = {}
     let onHeightChange: (CGFloat) -> Void
     @State private var textHeight: CGFloat = 24
 
@@ -35,11 +36,11 @@ struct PopupView: View {
             .scrollIndicators(textHeight > Self.maxTextHeight ? .automatic : .never)
             .frame(height: min(max(textHeight, 22), Self.maxTextHeight))
 
-            if showsFooter { footer }
+            footer
         }
         .padding(.horizontal, 18)
         .padding(.top, 16)
-        .padding(.bottom, showsFooter ? 10 : 16)
+        .padding(.bottom, 10)
     }
 
     @ViewBuilder private var content: some View {
@@ -64,24 +65,34 @@ struct PopupView: View {
         }
     }
 
-    private var showsFooter: Bool {
+    private var hasTranslation: Bool {
         (model.phase == .streaming || model.phase == .done) && !model.translation.isEmpty
     }
 
     private var footer: some View {
-        HStack {
+        HStack(spacing: 8) {
+            iconButton("gearshape", help: "设置", action: onSettings)
             if model.phase == .streaming {
                 ProgressView().controlSize(.mini)
             }
             Spacer()
-            Button(action: onCopy) {
-                Label(model.copied ? "已复制" : "复制", systemImage: model.copied ? "checkmark" : "doc.on.doc")
-                    .font(.system(size: 12, weight: .medium))
-                    .contentTransition(.symbolEffect(.replace))
+            if hasTranslation {
+                iconButton(model.copied ? "checkmark" : "doc.on.doc", help: "复制译文（⌘C）", action: onCopy)
             }
-            .buttonStyle(.glass)
-            .controlSize(.small)
-            .help("复制译文（⌘C）")
         }
+    }
+
+    private func iconButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .medium))
+                .frame(width: 16, height: 16)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.small)
+        .help(help)
+        .accessibilityLabel(help)
     }
 }

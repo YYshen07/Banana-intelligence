@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/logo.png" width="128" alt="Banana Intelligence"></p>
 <h1 align="center">Banana Intelligence</h1>
-<p align="center">原生、轻量的 macOS 翻译工具：划词、截图、网页全文与 PDF 双语对照。<br>本地 MLX 模型离线翻译，长文本可自动切换到任意 OpenAI 兼容 API。</p>
+<p align="center">原生、轻量的 macOS 翻译工具：划词、截图与网页全文双语对照。<br>本地 MLX 模型离线翻译，长文本可自动切换到任意 OpenAI 兼容 API。</p>
 
 ## 功能
 
@@ -9,10 +9,9 @@
 | 划词翻译 | 全局快捷键（默认 `⌥D`） | 选区旁的 Liquid Glass 浮窗，流式出译文 |
 | 截图翻译 | 全局快捷键（默认 `⌥S`）→ 框选 | 本地 OCR 后在同一浮窗出译文 |
 | 网页全文 | 页面右侧的香蕉悬浮按钮 / 工具栏按钮 / 右键菜单 | 译文插在每段原文下方，再点一次恢复 |
-| 浏览器内 PDF | 在 PDF 标签页点工具栏按钮 | 扩展内置阅读页，左侧原文、右侧译文 |
 
 - **本地引擎**：[`mlx-community/Hy-MT2-1.8B-4bit`](https://huggingface.co/mlx-community/Hy-MT2-1.8B-4bit)（约 1 GB），首次使用时在设置页下载，可选 Hugging Face 或国内镜像 `hf-mirror.com`。已用其他工具下载到 `~/.cache/huggingface/hub` 的会直接复用。
-- **云端补位**：填入 OpenAI 兼容的 Base URL / API Key / Model 后，超过设定字数的文本自动走云端。API Key 只保存在系统钥匙串。
+- **云端 API**：填入 OpenAI 兼容的 Base URL / API Key / Model 后，划词和截图里超过设定字数的文本自动走云端；**网页全文翻译只走云端 API**，必须先填好。API Key 只保存在系统钥匙串。
 - **不采集任何数据**：没有遥测、没有账号、没有自动更新。浏览器扩展不持有 API Key，也不直接发翻译请求。
 
 ## 系统要求
@@ -32,7 +31,7 @@
 - **Safari**：扩展随 App 安装。在 Safari 设置 → 扩展 里勾选 Banana Intelligence 并允许访问网站。
 - **Chrome**：设置 → 浏览器扩展 →「安装到 Chrome…」，按界面上的三步操作（开启开发者模式 → 加载已解压的扩展程序 → 粘贴已复制好的路径）。也可以在 Releases 下载 `BananaIntelligence-chrome-<版本>.zip` 解压后手动加载。
 
-使用网页翻译时 Banana 需要在运行（Safari 会自动尝试拉起；Chrome 在 App 未运行时由扩展直接调用本机引擎）。
+网页翻译只翻正文段落和标题，导航、按钮、表格标签、ID 这类界面文字不翻。悬浮按钮可以上下拖动。使用时 Banana 需要在运行（Safari 会自动尝试拉起；Chrome 在 App 未运行时由扩展直接调用云端 API）。
 
 ## 设置项
 
@@ -40,8 +39,8 @@
 
 ## 已知限制
 
-- 扫描版 PDF（没有文本层）不支持，请用截图翻译。
-- 本地 `file://` PDF：Chrome 需要在扩展详情里打开「允许访问文件网址」；Safari 不支持。
+- 不支持 PDF 翻译（1.0.2 起移除），PDF 里的内容请用截图翻译。
+- 网页全文翻译需要配置云端 API，不使用本地模型。
 - 网页译文不保留行内链接和加粗样式（原文保持不变）。
 - 没有自动更新，新版本请到 Releases 手动下载。
 
