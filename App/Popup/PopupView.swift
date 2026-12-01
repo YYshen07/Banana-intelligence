@@ -84,7 +84,7 @@ struct PopupView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             iconButton("gearshape", help: "设置", action: onSettings)
             if model.phase == .streaming {
                 ProgressView().controlSize(.mini)
@@ -106,8 +106,8 @@ struct PopupView: View {
     private func iconButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 12, weight: .medium))
-                .frame(width: 16, height: 16)
+                .font(.system(size: 11, weight: .medium))
+                .frame(width: 20, height: 20)
                 .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.glass)
