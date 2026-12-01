@@ -34,6 +34,19 @@ Notes:
 - `swift test` does not work for MLX code (no Metal shader bundle); always go through `scripts/build.sh`.
 - Regenerate icons with `swift scripts/make-icons.swift`; package the Chrome zip with `scripts/package-extension.sh zip`.
 
+## Release
+
+```bash
+NOTARY_PROFILE=banana scripts/release.sh    # Developer ID build, notarized + stapled dmg and the Chrome zip in dist/
+```
+
+- `banana` is the `notarytool store-credentials` keychain profile. Without `NOTARY_PROFILE` the dmg is not notarized
+  and must not be published.
+- Bump `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `project.yml` and `version` in both `WebExtension/manifest.*.json`.
+- Then tag `v<version>`, push the tag and `gh release create` with both files from `dist/`; the notes follow the previous
+  release (changes, system requirements, SHA-256 checksums).
+- A CodeSign failure with "A timestamp was expected but was not found" is Apple's timestamp server timing out: retry.
+
 ## Conventions
 
 - The Xcode project is generated: edit `project.yml`, never commit `Banana.xcodeproj`.
