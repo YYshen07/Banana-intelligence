@@ -90,6 +90,7 @@ final class PopupController {
 
     private func show(near anchor: CGRect?) {
         model.style = appearance.style
+        model.textureSeed = .random(in: .min ... .max)
         let panel = self.panel ?? makePanel()
         self.panel = panel
         place(near: anchor)

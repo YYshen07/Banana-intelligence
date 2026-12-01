@@ -17,19 +17,33 @@ final class PopupModel {
     var translation = ""
     var style = PopupStyle()
     var copied = false
+    /// Re-rolled every time the popup is shown, so gradient styles get a fresh texture each use.
+    var textureSeed = UInt64.random(in: .min ... .max)
 
     var isBusy: Bool { phase == .waiting || phase == .streaming }
 }
 
 extension PopupStyle {
-    /// The card's own color layer: a diagonal gradient, or a single color when there is no second stop.
-    var tintFill: LinearGradient? {
-        guard let start = tintRGB else { return nil }
-        let end = gradientHex.flatMap(PopupStyle.rgb(fromHex:)) ?? start
-        func color(_ rgb: (red: Double, green: Double, blue: Double)) -> Color {
-            Color(red: rgb.red, green: rgb.green, blue: rgb.blue).opacity(tintOpacity)
+    /// The card's own color layer. Gradient styles get a soft random mesh; single-color styles stay flat.
+    @ViewBuilder func tintLayer(seed: UInt64) -> some View {
+        if let start = tintRGB {
+            if let end = gradientHex.flatMap(PopupStyle.rgb(fromHex:)) {
+                let texture = PopupTexture(seed: seed)
+                MeshGradient(
+                    width: PopupTexture.gridSize, height: PopupTexture.gridSize,
+                    points: texture.points.map { SIMD2(Float($0.x), Float($0.y)) },
+                    colors: texture.mixes.map { mix in
+                        Color(
+                            red: start.red + (end.red - start.red) * mix, green: start.green + (end.green - start.green) * mix,
+                            blue: start.blue + (end.blue - start.blue) * mix)
+                    },
+                    smoothsColors: true
+                )
+                .opacity(tintOpacity)
+            } else {
+                Color(red: start.red, green: start.green, blue: start.blue).opacity(tintOpacity)
+            }
         }
-        return LinearGradient(colors: [color(start), color(end)], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
     var glass: Glass { material == .clear ? .clear : .regular }
@@ -46,11 +60,9 @@ extension PopupStyle {
 extension View {
     /// Liquid Glass surface for a popup style. The tint is our own color layer on top of the glass:
     /// the system's glass tint is desaturated in windows of inactive apps, which the popup always is.
-    func bananaGlass(_ style: PopupStyle, cornerRadius: CGFloat) -> some View {
+    func bananaGlass(_ style: PopupStyle, cornerRadius: CGFloat, seed: UInt64) -> some View {
         background {
-            if let fill = style.tintFill {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(fill)
-            }
+            style.tintLayer(seed: seed).clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
         }
         .glassEffect(style.glass, in: .rect(cornerRadius: cornerRadius))
     }

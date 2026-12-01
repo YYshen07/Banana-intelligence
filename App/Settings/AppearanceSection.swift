@@ -33,7 +33,11 @@ struct AppearanceSection: View {
         } header: {
             Text("浮窗外观")
         }
-        .onChange(of: appearance, initial: true) { _, value in preview.style = value.style }
+        .onChange(of: appearance, initial: true) { _, value in
+            preview.style = value.style
+            // Same as the real popup: a new texture each time.
+            preview.textureSeed = .random(in: .min ... .max)
+        }
     }
 
     private var isCustom: Bool { appearance.presetID == PopupPreset.customID }
@@ -63,7 +67,7 @@ struct AppearanceSection: View {
                     .foregroundStyle(.primary.opacity(0.8))
                     .padding(.horizontal, 9)
                     .padding(.vertical, 9)
-                    .bananaGlass(style, cornerRadius: 8)
+                    .bananaGlass(style, cornerRadius: 8, seed: UInt64(truncatingIfNeeded: name.hashValue))
                     .environment(\.colorScheme, style.colorScheme ?? systemScheme)
                 }
                 .frame(height: 50)

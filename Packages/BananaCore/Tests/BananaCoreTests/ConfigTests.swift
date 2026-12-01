@@ -236,6 +236,28 @@ import Testing
         #expect(style.tintHex == "#0A84FF")
     }
 
+    @Test func textureIsDeterministicPerSeedAndVariesAcrossSeeds() {
+        #expect(PopupTexture(seed: 42) == PopupTexture(seed: 42))
+        let distinct = Set((0..<50).map { PopupTexture(seed: $0).mixes.map { Int($0 * 1000) } })
+        #expect(distinct.count == 50)
+    }
+
+    @Test func textureStaysGentle() {
+        for seed in 0..<200 as Range<UInt64> {
+            let texture = PopupTexture(seed: seed)
+            #expect(texture.points.count == 9 && texture.mixes.count == 9)
+            #expect(texture.mixes.allSatisfy { (0...1).contains($0) })
+            // Corners pinned, edges stay on their edge, the center only drifts a little.
+            #expect(texture.points[0] == .init(x: 0, y: 0) && texture.points[8] == .init(x: 1, y: 1))
+            #expect(texture.points[2] == .init(x: 1, y: 0) && texture.points[6] == .init(x: 0, y: 1))
+            #expect(texture.points[1].y == 0 && texture.points[7].y == 1)
+            #expect(texture.points[3].x == 0 && texture.points[5].x == 1)
+            #expect(abs(texture.points[4].x - 0.5) <= 0.16 && abs(texture.points[4].y - 0.5) <= 0.16)
+            // A flow, not noise: both tints are clearly present somewhere.
+            #expect(texture.mixes.max()! - texture.mixes.min()! > 0.35)
+        }
+    }
+
     @Test func hexRoundTrip() {
         let rgb = PopupStyle.rgb(fromHex: "#0A84FF")
         #expect(rgb?.red == 10.0 / 255 && rgb?.green == 132.0 / 255 && rgb?.blue == 1)
