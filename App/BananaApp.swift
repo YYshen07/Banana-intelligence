@@ -1,16 +1,54 @@
 import AppKit
 import BananaCore
-import BananaMLX
 import SwiftUI
 
 @main
+enum BananaMain {
+    static func main() {
+        BananaApp.main()
+    }
+}
+
 struct BananaApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var model = AppModel.shared
+
     var body: some Scene {
-        MenuBarExtra(BananaInfo.appName, systemImage: "character.bubble") {
-            Text(MLXRuntime.isMetalBundlePresent ? "MLX ready" : "MLX Metal bundle missing")
-            Divider()
-            Button("Quit \(BananaInfo.appName)") { NSApp.terminate(nil) }
-                .keyboardShortcut("q")
+        MenuBarExtra {
+            MenuContent(model: model)
+        } label: {
+            Image("MenuBarIcon")
         }
+        Window("\(BananaInfo.appName) 设置", id: "settings") {
+            SettingsView(model: model)
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        AppModel.shared.start()
+    }
+}
+
+struct MenuContent: View {
+    @Bindable var model: AppModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("划词翻译　\(model.settings.selectionHotkey.displayString)") { model.translateSelection() }
+        Button("截图翻译　\(model.settings.screenshotHotkey.displayString)") { model.translateScreenshot() }
+        Divider()
+        Text(model.statusLine)
+        Divider()
+        Button("设置…") {
+            openWindow(id: "settings")
+            NSApp.activate()
+        }
+        .keyboardShortcut(",")
+        Button("退出 \(BananaInfo.appName)") { NSApp.terminate(nil) }
+            .keyboardShortcut("q")
     }
 }

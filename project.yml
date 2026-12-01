@@ -48,8 +48,14 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.yanyu.banana-intelligence
         PRODUCT_NAME: Banana
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual
-        CODE_SIGN_IDENTITY: "-"
+      configs:
+        # A stable identity keeps Accessibility / Keychain grants across rebuilds.
+        Debug:
+          CODE_SIGN_IDENTITY: "Apple Development"
+        Release:
+          CODE_SIGN_IDENTITY: "Developer ID Application"
 schemes:
   Banana:
     build:

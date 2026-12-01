@@ -16,6 +16,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var selectionHotkey: Hotkey
     public var screenshotHotkey: Hotkey
     public var webPageHotkey: Hotkey
+    public var appearance: PopupAppearance
 
     public static let thresholdRange = 100...20_000
 
@@ -31,6 +32,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         selectionHotkey = .defaultSelection
         screenshotHotkey = .defaultScreenshot
         webPageHotkey = .defaultWebPage
+        appearance = PopupAppearance()
     }
 
     /// Tolerant decoding: unknown / missing keys fall back to defaults so old stores keep working.
@@ -51,6 +53,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         read(.selectionHotkey, into: &selectionHotkey)
         read(.screenshotHotkey, into: &screenshotHotkey)
         read(.webPageHotkey, into: &webPageHotkey)
+        read(.appearance, into: &appearance)
         cloudThreshold = min(max(cloudThreshold, Self.thresholdRange.lowerBound), Self.thresholdRange.upperBound)
         if ModelCatalog.builtIn.model(id: modelID) == nil { modelID = ModelCatalog.builtIn.defaultModel.id }
     }

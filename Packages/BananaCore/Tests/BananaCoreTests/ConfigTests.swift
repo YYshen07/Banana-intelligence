@@ -102,7 +102,13 @@ import Testing
     @Test func keychainRoundTrip() throws {
         let store = KeychainStore(service: "com.yanyu.banana-intelligence.tests", account: UUID().uuidString)
         #expect(store.read() == nil)
-        try store.write("secret-1")
+        do {
+            try store.write("secret-1")
+        } catch let error as KeychainError where [-60008, -25308].contains(error.status) {
+            // Login keychain is locked (e.g. screen locked on a headless run): nothing to verify.
+            print("keychain locked, skipping round trip (\(error.status))")
+            return
+        }
         #expect(store.read() == "secret-1")
         try store.write("secret-2")
         #expect(store.read() == "secret-2")
@@ -191,5 +197,50 @@ import Testing
         #expect(HFCacheLocator.defaultHubDirectory(environment: [:], home: home).path == "/Users/tester/.cache/huggingface/hub")
         #expect(HFCacheLocator.defaultHubDirectory(environment: ["HF_HOME": "/data/hf"], home: home).path == "/data/hf/hub")
         #expect(HFCacheLocator.defaultHubDirectory(environment: ["HF_HOME": "/data/hf", "HF_HUB_CACHE": "/data/cache"], home: home).path == "/data/cache")
+    }
+}
+
+@Suite struct AppearanceAndPlannerTests {
+    @Test func defaultAppearanceIsPlainSystemGlass() {
+        let style = AppSettings().appearance.style
+        #expect(style == PopupStyle(material: .regular, scheme: .system, tintHex: nil))
+        #expect(PopupPreset.all.first?.id == PopupPreset.defaultID)
+    }
+
+    @Test func presetsAreUniqueAndWellFormed() {
+        #expect(Set(PopupPreset.all.map(\.id)).count == PopupPreset.all.count)
+        #expect(PopupPreset.all.count >= 5)
+        for preset in PopupPreset.all where preset.style.tintHex != nil {
+            #expect(preset.style.tintRGB != nil, "bad hex in \(preset.id)")
+            #expect((0...1).contains(preset.style.tintOpacity))
+        }
+        #expect(PopupAppearance.palette.allSatisfy { PopupStyle.rgb(fromHex: $0) != nil })
+    }
+
+    @Test func customAndUnknownPresets() {
+        var appearance = PopupAppearance(presetID: PopupPreset.customID)
+        appearance.custom = PopupStyle(material: .clear, scheme: .dark, tintHex: "#FF0000", tintOpacity: 0.4)
+        #expect(appearance.style == appearance.custom)
+        #expect(PopupAppearance(presetID: "removed-preset").style == PopupPreset.all[0].style)
+    }
+
+    @Test func hexRoundTrip() {
+        let rgb = PopupStyle.rgb(fromHex: "#0A84FF")
+        #expect(rgb?.red == 10.0 / 255 && rgb?.green == 132.0 / 255 && rgb?.blue == 1)
+        #expect(PopupStyle.hex(red: 10.0 / 255, green: 132.0 / 255, blue: 1) == "#0A84FF")
+        #expect(PopupStyle.rgb(fromHex: "nope") == nil)
+        #expect(PopupStyle.rgb(fromHex: "#12345") == nil)
+    }
+
+    @Test func plannerAppliesTheLanguageRules() throws {
+        let planner = TranslationPlanner()
+        var settings = AppSettings()
+        settings.style = .technical
+        let english = try planner.request(for: "  Hello world, this is a test.\n", settings: settings)
+        #expect(english == TranslationRequest(text: "Hello world, this is a test.", source: .english, target: .simplifiedChinese, style: .technical))
+        #expect(try planner.request(for: "机器学习很有趣", settings: settings).target == .english)
+        settings.sourceLanguage = .simplifiedChinese
+        #expect(try planner.request(for: "OK", settings: settings).target == .english)
+        #expect(throws: TranslationError.emptyInput) { _ = try planner.request(for: " \n ", settings: settings) }
     }
 }

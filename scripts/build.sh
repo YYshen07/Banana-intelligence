@@ -18,7 +18,10 @@ fi
 : "${DEVELOPER_DIR:?No Xcode with the macOS 27.3+ SDK found}"
 
 # Keep build products out of ~/Documents: test runners there block on a TCC folder-access prompt.
-DERIVED_DATA="${BANANA_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/Banana-build}"
+# One directory per Xcode build: prebuilt swift-syntax modules are tied to the toolchain that fetched them.
+XCODE_BUILD="$(xcodebuild -version | awk '/Build version/ {print $3}')"
+DERIVED_DATA="${BANANA_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/Banana-build-$XCODE_BUILD}"
+echo "DerivedData: $DERIVED_DATA" >&2
 
 xcodegen generate --quiet
 xcodebuild -project Banana.xcodeproj -scheme Banana -configuration "$CONFIG" \
