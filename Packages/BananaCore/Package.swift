@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "BananaCore",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS("27.0")],
     products: [
         .library(name: "BananaCore", targets: ["BananaCore"]),
         .library(name: "BananaMLX", targets: ["BananaMLX"]),
@@ -24,6 +24,7 @@ let package = Package(
                 .product(name: "MLXLLM", package: "mlx-swift-lm"),
                 .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
                 .product(name: "MLXHuggingFace", package: "mlx-swift-lm"),
+                .product(name: "MLXFoundationModels", package: "mlx-swift-lm"),
                 .product(name: "HuggingFace", package: "swift-huggingface"),
                 .product(name: "Tokenizers", package: "swift-transformers"),
             ]

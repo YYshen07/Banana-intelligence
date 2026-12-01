@@ -1,11 +1,11 @@
 # Banana Intelligence
 
-macOS 14+ (Apple Silicon) menu bar translator: local MLX model (Hy-MT2) + OpenAI-compatible cloud fallback, with Chrome / Safari extensions.
+macOS 27.3+ menu bar translator: local MLX model (Hy-MT2) + OpenAI-compatible cloud fallback, with Chrome / Safari extensions.
 Design decisions live in `docs/DECISIONS.md` (binding) and `docs/ARCHITECTURE.md`.
 
 ## Build and test
 
-Deployment target is macOS 14.0; building requires XcodeGen and an Xcode with a macOS 26+ SDK plus its Metal Toolchain
+Requires XcodeGen and an Xcode that ships the macOS 27.3 SDK plus its Metal Toolchain
 (`xcodebuild -downloadComponent MetalToolchain`). `scripts/build.sh` picks the right Xcode.
 
 ```bash
@@ -34,8 +34,6 @@ Notes:
 - Regenerate icons with `swift scripts/make-icons.swift`; package the Chrome zip with `scripts/package-extension.sh zip`.
 
 ## Conventions
-
-- Anything newer than macOS 14 (Liquid Glass, MeshGradient, ...) must sit behind `#available` with a fallback; see `App/Compat.swift`.
 
 - The Xcode project is generated: edit `project.yml`, never commit `Banana.xcodeproj`.
 - `BananaCore` stays free of MLX and AppKit UI so the sandboxed Safari appex can link it; MLX code goes in `BananaMLX`.

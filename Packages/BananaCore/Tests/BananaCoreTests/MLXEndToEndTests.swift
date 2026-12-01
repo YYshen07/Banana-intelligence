@@ -79,8 +79,6 @@ struct MLXEndToEndTests {
     }
 
     @Test func residentSwitchOffEvictsWhenIdleAndOnKeepsTheModelLoaded() async throws {
-        // Each engine owns its weights; release the shared one so memory readings are about this engine.
-        await Self.engine.evict()
         let engine = MLXEngine(keepResident: false, idleEvictionDelay: .milliseconds(400))
         _ = try await engine.translateBatch(["Hello."], source: .english, target: .simplifiedChinese, style: .standard)
         #expect(await engine.state == .ready)

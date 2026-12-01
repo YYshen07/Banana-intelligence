@@ -21,6 +21,14 @@ struct BananaApp: App {
         } label: {
             Image("MenuBarIcon")
         }
+        Window("\(BananaInfo.appName) 设置", id: "settings") {
+            SettingsView(model: model)
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
+        // Menu bar app: the settings window only opens on request.
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
     }
 }
 
@@ -36,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 struct MenuContent: View {
     @Bindable var model: AppModel
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Button("划词翻译　\(model.settings.selectionHotkey.displayString)") { model.translateSelection() }
@@ -43,7 +52,10 @@ struct MenuContent: View {
         Divider()
         Text(model.statusLine)
         Divider()
-        Button("设置…") { SettingsWindow.shared.show(model: model) }
+        Button("设置…") {
+            openWindow(id: "settings")
+            NSApp.activate()
+        }
         .keyboardShortcut(",")
         Button("退出 \(BananaInfo.appName)") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
