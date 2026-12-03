@@ -47,7 +47,7 @@
 
 - XcodeGen 生成工程（`project.yml` 入库，`.xcodeproj` 不入库）。
 - 原生侧仅引入苹果官方 `ml-explore/mlx-swift-lm`（含 `MLXFoundationModels`、`MLXLLM`）及下载/分词最小依赖；浏览器扩展纯 JS 无打包器、零第三方依赖。
-- 截图用系统 `screencapture -i`（原生框选），不自绘选区；OCR 用本地 `Vision`（`VNRecognizeTextRequest`，本机已验证支持 33 语种）。
+- 截图用系统 `screencapture -i`（原生框选），不自绘选区；OCR 用本地 `Vision`（`VNRecognizeTextRequest`，本机已验证支持 33 语种）；进程内 Vision 失效时降级到子进程 `Banana --ocr`（见 ARCHITECTURE「截图 OCR 降级」）。
 - v1 网页译文不保留行内链接/加粗样式。
 - PDF 用 pdf.js 仅随扩展分发（不进 App 包体），按需加载，不注入普通网页。
 - 无自动更新（GitHub Releases 手动更新）。

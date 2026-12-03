@@ -82,7 +82,7 @@ Banana-intelligence/
 │       ├── Engine/              # TranslationEngine 协议 + 三个实现 + EngineRouter
 │       ├── Prompt/              # 固定 prompt、批量分隔协议
 │       ├── Text/                # 语言检测、分块、译文解析
-│       ├── OCR/                 # Vision RecognizeTextRequest 封装
+│       ├── OCR/                 # Vision VNRecognizeTextRequest 封装 + 子进程降级
 │       ├── Config/              # AppGroup UserDefaults + Keychain
 │       └── Bridge/              # 扩展消息协议（Codable）与处理器
 ├── App/                         # Banana.app
@@ -167,7 +167,7 @@ independently and keep the same number of segments, separated by the same "%%" l
 ## 7. 截图翻译
 
 1. 快捷键 → 调用系统 `/usr/sbin/screencapture -i -x <tmp>`（原生十字框选 UI，零自绘代码）。
-2. Vision `RecognizeTextRequest`（accurate，自动语言）→ 按行合并成段。
+2. Vision `VNRecognizeTextRequest`（accurate，固定语言列表）→ 按行合并成段；进程内识别出错时改用子进程 `Banana --ocr <file>` 识别（见下方「截图 OCR 降级」）。
 3. 送入 `TranslationService`，浮窗显示「识别原文（可折叠）+ 译文」。
 4. 临时文件立即删除。
 
@@ -276,4 +276,5 @@ Chrome 的 native host **复用主程序二进制**（同一签名、同一 Keyc
 | 消息协议 | 在 `translateBatch` 之外增加 `ping`。 |
 | 网页段落识别 | 按 computed display 把块内连续的文本 / 行内节点合成段落（容器里文字与子块混排也能识别）；`isProse` 按所在位置分四档门槛（标题 / 段落类标签 / 其他 / 导航侧栏），并跳过短链接簇、隐藏元素与代码；文本被原地改写（虚拟列表）时作废旧译文。 |
 | 截图 OCR | 关闭 Vision 的自动语言检测，改用固定语言列表：先按中日韩列表识别，结果以拉丁文字 / 日文 / 韩文为主时再按对应语言优先重读一次。自动检测会额外加载语言识别模型，并在误判出阿拉伯文 / 天城文时现场为 Neural Engine 编译新的识别模型，单张截图会卡 15–50 秒。启动时和按下截图快捷键时后台预热模型；截图完成后浮窗立即显示「正在识别文字…」。阿拉伯语仅在设置里把源语言固定为阿拉伯语时识别。 |
+| 截图 OCR 降级 | macOS 27 上长时间运行的进程里，Vision accurate 模型可能永久失效：每次识别几毫秒内就报 `CRImageReaderError error 1`（E5RT `create_precompiled_compute_operation` code 13），重启 App 前不会恢复；新进程不受影响，并复用磁盘上的 Neural Engine 编译缓存（实测 0.3 s）。因此先在进程内识别，第一次失败后本次运行内改用同一二进制的子进程 `Banana --ocr <file> [--source <lang>]`（stdout 输出 JSON 行，20 s 超时）；子进程也失败时提示用户重启 App。新 API `RecognizeTextRequest` 只有 revision 3，同样会失效；revision 2 模型较旧且只支持 8 种语言，均不采用。 |
 | PDF | 已撤回（C22）。 |

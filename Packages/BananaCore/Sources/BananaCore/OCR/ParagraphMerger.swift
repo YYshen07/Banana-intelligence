@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// One recognized line. `box` is normalized (0...1) with the origin at the bottom-left, as Vision reports it.
-public struct OCRLine: Equatable, Sendable {
+public struct OCRLine: Equatable, Sendable, Codable {
     public let text: String
     public let box: CGRect
 

@@ -150,9 +150,9 @@ final class AppModel {
         Task {
             do {
                 guard let capture = try await ScreenCapture.captureInteractively() else { return }
+                defer { try? FileManager.default.removeItem(at: capture.file) }
                 popup.showProgress("正在识别文字…", near: capture.anchor)
-                let text = try await TextRecognizer(source: settings.sourceLanguage).recognize(imageAt: capture.file)
-                try? FileManager.default.removeItem(at: capture.file)
+                let text = try await ResilientTextRecognizer.shared.recognize(imageAt: capture.file, source: settings.sourceLanguage)
                 guard popup.isVisible else { return }  // dismissed while recognizing
                 guard !text.isEmpty else {
                     popup.showMessage("截图中没有识别到文字", near: capture.anchor)

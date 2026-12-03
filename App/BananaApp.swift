@@ -5,6 +5,8 @@ import SwiftUI
 @main
 enum BananaMain {
     static func main() {
+        // Screenshot OCR falls back to this same binary in a fresh process; no UI in that mode.
+        if OCRChildProcess.isInvocation(CommandLine.arguments) { OCRChildProcess.runChild(CommandLine.arguments) }
         // Chrome launches this same binary as its Native Messaging host; no UI in that mode.
         if ChromeHostManifest.isNativeHostInvocation(CommandLine.arguments) { NativeHost.run() }
         BananaApp.main()

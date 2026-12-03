@@ -6,8 +6,15 @@ import Vision
 
 public enum OCRError: Error, LocalizedError {
     case unreadableImage
+    /// Vision failed both in this process and in a fresh child process.
+    case recognitionUnavailable
 
-    public var errorDescription: String? { "无法读取截图" }
+    public var errorDescription: String? {
+        switch self {
+        case .unreadableImage: "无法读取截图"
+        case .recognitionUnavailable: "文字识别暂时不可用，请退出并重新打开 \(BananaInfo.appName) 后重试"
+        }
+    }
 }
 
 /// On-device OCR with Vision (`VNRecognizeTextRequest`, accurate, explicit language lists).
@@ -37,10 +44,14 @@ public struct TextRecognizer: Sendable {
     }
 
     public func recognize(imageAt url: URL) async throws -> String {
+        ParagraphMerger.merge(try await lines(imageAt: url))
+    }
+
+    public func lines(imageAt url: URL) async throws -> [OCRLine] {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
             let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else { throw OCRError.unreadableImage }
-        return try await recognize(image)
+        return try await lines(in: image)
     }
 
     public func recognize(_ image: CGImage) async throws -> String {
